@@ -52,6 +52,9 @@ public class VpnServerConfiguration : BaseEntityConfiguration<VpnServer, int>
 
         entity.Property(e => e.XrayClientsPollError).HasMaxLength(2000);
 
+        entity.Property(e => e.XrayNodeConfigJson).HasColumnType("jsonb");
+        entity.Property(e => e.XrayNodeConfigUpdatedAt);
+
         entity.Property(e => e.VpnServerGroupId);
 
         entity.Property(e => e.SortOrder)
