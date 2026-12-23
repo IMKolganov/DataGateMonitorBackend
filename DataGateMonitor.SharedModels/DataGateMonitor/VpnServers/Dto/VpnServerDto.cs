@@ -64,6 +64,6 @@ public class VpnServerDto
 	/// <summary>Last reported Xray runtime configuration (transport, xHTTP, …). Null for non-Xray or older nodes.</summary>
 	public XrayNodeConfigResponse? XrayNode { get; set; }
 
-	/// <summary>When <see cref="XrayNode"/> was last refreshed from the node.</summary>
+	/// <summary>When the node-reported <see cref="XrayNode"/> configuration last changed.</summary>
 	public DateTimeOffset? XrayNodeConfigUpdatedAt { get; set; }
 }

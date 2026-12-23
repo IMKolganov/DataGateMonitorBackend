@@ -3890,6 +3890,12 @@ namespace DataGateMonitor.DataBase.Migrations
                     b.Property<DateTimeOffset?>("XrayClientsPolledAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("XrayNodeConfigJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset?>("XrayNodeConfigUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("IsAvailableByExternalProbe");

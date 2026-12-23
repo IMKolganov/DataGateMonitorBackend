@@ -3,6 +3,7 @@ using DataGateMonitor.Models;
 using DataGateMonitor.SharedModels.DataGateMonitor.VpnServers.Dto;
 using DataGateMonitor.SharedModels.DataGateMonitor.VpnServers.Requests;
 using DataGateMonitor.SharedModels.DataGateMonitor.VpnServers.Responses;
+using DataGateMonitor.SharedModels.DataGateXRayManager.Info;
 
 namespace DataGateMonitor.Mapping.VpnServers.Mappings;
 
@@ -33,6 +34,8 @@ public class VpnServerMapping : IRegister
             .Map(dest => dest.IsDisabled, src => src.IsDisable)
             .Map(dest => dest.GroupId, src => src.VpnServerGroupId)
             .Map(dest => dest.SortOrder, src => src.SortOrder)
+            .Map(dest => dest.XrayNode, src => XrayNodeConfigJson.Deserialize(src.XrayNodeConfigJson))
+            .Map(dest => dest.XrayNodeConfigUpdatedAt, src => src.XrayNodeConfigUpdatedAt)
             .Ignore(dest => dest.GroupName)
             .Ignore(dest => dest.Tags);
 
@@ -48,6 +51,8 @@ public class VpnServerMapping : IRegister
             .Ignore(dest => dest.DcoIsEnabled)
             .Ignore(dest => dest.XrayClientsPolledAt)
             .Ignore(dest => dest.XrayClientsPollError)
+            .Ignore(dest => dest.XrayNodeConfigJson)
+            .Ignore(dest => dest.XrayNodeConfigUpdatedAt)
             .Ignore(dest => dest.VpnServerGroupId)
             .Ignore(dest => dest.SortOrder);
 
