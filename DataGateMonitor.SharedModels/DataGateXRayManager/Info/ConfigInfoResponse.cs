@@ -26,4 +26,7 @@ public class ConfigInfoResponse
     public string? Proto { get; set; }
     public XRayManagementInfoResponse XRayManagement { get; set; } = new();
     public string? BackendBaseUrl { get; set; }
+
+    /// <summary>Effective Xray runtime configuration (transport, xHTTP, …). Null on nodes that do not report it.</summary>
+    public XrayNodeConfigResponse? Node { get; set; }
 }

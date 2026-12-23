@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DataGateMonitor.SharedModels.DataGateXRayManager.Info;
 using DataGateMonitor.SharedModels.Enums;
 
 namespace DataGateMonitor.SharedModels.DataGateMonitor.VpnServers.Dto;
@@ -59,4 +60,10 @@ public class VpnServerV2Dto
 	public string? XrayClientsPollError { get; set; }
 
 	public bool IsDisabled { get; set; }
+
+	/// <summary>Last reported Xray runtime configuration (transport, xHTTP, …). Null for non-Xray or older nodes.</summary>
+	public XrayNodeConfigResponse? XrayNode { get; set; }
+
+	/// <summary>When <see cref="XrayNode"/> was last refreshed from the node.</summary>
+	public DateTimeOffset? XrayNodeConfigUpdatedAt { get; set; }
 }
