@@ -13,7 +13,7 @@ public interface ILocalIssuanceEventService
     /// <summary>Finds the server whose trusted node key signed the request, or null.</summary>
     Task<VpnServer?> AuthenticateAsync(
         string? keyFingerprint, string? timestamp, string? signature, string method, string path, byte[] body,
-        CancellationToken ct);
+        CancellationToken ct, string? remoteIp = null);
 
     /// <summary>Idempotent per (server, serial): repeats return Duplicate / AlreadyRevoked.</summary>
     Task<(LocalIssuanceEventOutcome Outcome, int IssuedOvpnFileId)> ApplyAsync(
@@ -37,7 +37,7 @@ public sealed partial class LocalIssuanceEventService(
 
     public async Task<VpnServer?> AuthenticateAsync(
         string? keyFingerprint, string? timestamp, string? signature, string method, string path, byte[] body,
-        CancellationToken ct)
+        CancellationToken ct, string? remoteIp = null)
     {
         if (string.IsNullOrWhiteSpace(keyFingerprint) || !FingerprintPattern().IsMatch(keyFingerprint))
             return null;
@@ -46,7 +46,11 @@ public sealed partial class LocalIssuanceEventService(
             .FirstOrDefaultAsync(s => !s.IsDeleted && s.NodeKeyFingerprint == keyFingerprint && s.NodePublicKeyPem != null, ct);
         if (server is null)
         {
-            logger.LogWarning("Local issuance event signed by unknown node key {Fingerprint}", keyFingerprint);
+            var origin = await DescribeUntrustedKeyAsync(keyFingerprint, ct);
+            logger.LogWarning(
+                "Local issuance event signed by unknown node key {Fingerprint} from {RemoteIp}: {Origin}. " +
+                "Trust the key for this node in the dashboard (or compare with 'Node identity fingerprint' in the node log).",
+                keyFingerprint, remoteIp ?? "unknown IP", origin);
             return null;
         }
 
@@ -58,6 +62,24 @@ public sealed partial class LocalIssuanceEventService(
         }
 
         return server;
+    }
+
+    /// <summary>Best-effort hint for which node an untrusted key belongs to (pending server key or discovery).</summary>
+    private async Task<string> DescribeUntrustedKeyAsync(string fingerprint, CancellationToken ct)
+    {
+        var pending = await db.VpnServers
+            .Where(s => !s.IsDeleted && s.NodePendingKeyFingerprint == fingerprint)
+            .Select(s => new { s.Id, s.ServerName }).FirstOrDefaultAsync(ct);
+        if (pending is not null)
+            return $"announced by VpnServer {pending.Id} '{pending.ServerName}', awaiting trust";
+
+        var discovery = await db.VpnServerDiscoveries
+            .Where(d => d.NodeKeyFingerprint == fingerprint)
+            .Select(d => new { d.Id, d.SuggestedName, d.PublicIp, d.ApiUrl, d.Status }).FirstOrDefaultAsync(ct);
+        if (discovery is not null)
+            return $"matches discovery {discovery.Id} '{discovery.SuggestedName}' ({discovery.PublicIp ?? discovery.ApiUrl}, {discovery.Status})";
+
+        return "no server or discovery has this key (new, reinstalled or foreign node)";
     }
 
     public async Task<(LocalIssuanceEventOutcome Outcome, int IssuedOvpnFileId)> ApplyAsync(

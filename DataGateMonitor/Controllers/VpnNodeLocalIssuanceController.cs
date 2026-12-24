@@ -49,7 +49,9 @@ public class VpnNodeLocalIssuanceController(
             HttpMethods.Post,
             LocalIssuanceEventService.SignedPath,
             body,
-            ct);
+            ct,
+            Request.Headers["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0].Trim()
+                ?? HttpContext.Connection.RemoteIpAddress?.ToString());
         if (server is null)
             return Unauthorized(ApiResponse<LocalIssuanceEventResponse>.ErrorResponse(NotAuthenticated));
 
