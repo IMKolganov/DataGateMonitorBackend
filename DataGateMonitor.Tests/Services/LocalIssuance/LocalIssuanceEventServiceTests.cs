@@ -103,7 +103,7 @@ public class LocalIssuanceEventServiceTests
         var body = FakeNode.EventBody();
         var (ts, sig) = node.Sign(body, DateTimeOffset.UtcNow);
 
-        Assert.Null(await CreateSut(db).AuthenticateAsync(node.Fingerprint, ts, sig, "POST", LocalIssuanceEventService.SignedPath, body, default));
+        Assert.Null(await CreateSut(db).AuthenticateAsync(node.Fingerprint, ts, sig, "POST", LocalIssuanceEventService.SignedPath, body, default, "203.0.113.5"));
     }
 
     [Fact]
