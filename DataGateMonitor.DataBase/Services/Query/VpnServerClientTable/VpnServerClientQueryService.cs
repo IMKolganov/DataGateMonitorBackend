@@ -15,6 +15,39 @@ public class VpnServerClientQueryService(IQueryService<VpnServerClient, int> q) 
     public Task<List<VpnServerClient>> GetAllConnected(CancellationToken ct)
         => q.Where(x => x.IsConnected, ct: ct);
 
+    public async Task<List<VpnServerClient>> GetActivitySince(
+        DateTimeOffset since, DateTimeOffset onlineFreshAfter, CancellationToken ct)
+    {
+        // Aggregate in the database: the table holds ~450k session rows per month.
+        var rows = await q.Query()
+            .Where(x => x.LastUpdate >= since)
+            .GroupBy(x => new { x.UserId, x.ExternalId, x.VpnServerId, x.CommonName })
+            .Select(g => new
+            {
+                g.Key.UserId,
+                g.Key.ExternalId,
+                g.Key.VpnServerId,
+                g.Key.CommonName,
+                ConnectedSince = g.Max(x => x.ConnectedSince),
+                LastUpdate = g.Max(x => x.LastUpdate),
+                IsConnected = g.Any(x => x.IsConnected && x.LastUpdate >= onlineFreshAfter),
+            })
+            .ToListAsync(ct);
+
+        return rows
+            .Select(r => new VpnServerClient
+            {
+                UserId = r.UserId,
+                ExternalId = r.ExternalId,
+                VpnServerId = r.VpnServerId,
+                CommonName = r.CommonName,
+                ConnectedSince = r.ConnectedSince,
+                LastUpdate = r.LastUpdate,
+                IsConnected = r.IsConnected,
+            })
+            .ToList();
+    }
+
     public async Task<IReadOnlyList<int>> GetConnectedVpnServerIdsForUserAsync(
         int? userId,
         string? externalId,
