@@ -80,7 +80,15 @@ public class OvpnFileApiClient(
         }
     }
 
-    public async Task<bool> RevokeOvpnFile(int vpnServerId, RevokeOvpnFileRequest request,
+    public Task<bool> RevokeOvpnFile(int vpnServerId, RevokeOvpnFileRequest request,
+        CancellationToken cancellationToken) =>
+        RevokeOvpnFileCore(vpnServerId, request, false, cancellationToken);
+
+    public Task<bool> RevokeOvpnFileWithoutCertificate(int vpnServerId, RevokeOvpnFileRequest request,
+        CancellationToken cancellationToken) =>
+        RevokeOvpnFileCore(vpnServerId, request, true, cancellationToken);
+
+    private async Task<bool> RevokeOvpnFileCore(int vpnServerId, RevokeOvpnFileRequest request, bool force,
         CancellationToken cancellationToken)
     {
         try
@@ -90,7 +98,17 @@ public class OvpnFileApiClient(
                 "backend", "DataGateOpenVpnManager");
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
 
-            var response = await client.PostAsync(EndpointOvpnFilesRevoke, ProjectJson.ToJsonContent(request), cancellationToken);
+            var endpoint = force ? $"{EndpointOvpnFilesRevoke}?force=true" : EndpointOvpnFilesRevoke;
+            var response = await client.PostAsync(endpoint, ProjectJson.ToJsonContent(request), cancellationToken);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                var detail = await MicroserviceApiResponseHelper.ReadErrorMessageAsync(response, cancellationToken);
+                if (detail.Contains(OvpnCertificateNotFoundException.ErrorCode, StringComparison.Ordinal))
+                    throw new OvpnCertificateNotFoundException(detail);
+                throw new InvalidOperationException(
+                    $"Failed to revoke OVPN file. Status: {(int)response.StatusCode} {response.ReasonPhrase}. Details: {detail}");
+            }
+
             await ThrowIfNotSuccessAsync(response, "revoke OVPN file", cancellationToken);
 
             var metadata =

@@ -321,6 +321,31 @@ public class OpenVpnFilesControllerTests
     }
 
     [Fact]
+    public async Task RevokeFile_Returns_Conflict_When_Certificate_Missing()
+    {
+        _service.Setup(s => s.RevokeOvpnFile(It.IsAny<RevokeFileRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new DataGateMonitor.Services.DataGateOpenVpnManager.OvpnCertificateNotFoundException("CERTIFICATE_NOT_FOUND: x"));
+
+        var result = await _controller.RevokeFile(new RevokeFileRequest { CommonName = "cn", VpnServerId = 5 }, CancellationToken.None);
+
+        var conflict = Assert.IsType<ConflictObjectResult>(result.Result);
+        var response = Assert.IsType<ApiResponse<OvpnFileResponse>>(conflict.Value);
+        Assert.StartsWith("CERTIFICATE_NOT_FOUND", response.Message);
+    }
+
+    [Fact]
+    public async Task RevokeFile_Force_Uses_WithoutCertificate()
+    {
+        _service.Setup(s => s.RevokeOvpnFileWithoutCertificate(It.IsAny<RevokeFileRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DataGateMonitor.Models.IssuedOvpnFile());
+
+        var result = await _controller.RevokeFile(new RevokeFileRequest { CommonName = "cn", VpnServerId = 5 }, CancellationToken.None, force: true);
+
+        Assert.IsType<OkObjectResult>(result.Result);
+        _service.Verify(s => s.RevokeOvpnFile(It.IsAny<RevokeFileRequest>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task DownloadFile_Returns_Ok()
     {
         _service.Setup(s => s.DownloadOvpnFile(It.IsAny<DownloadFileRequest>(), It.IsAny<CancellationToken>(), It.IsAny<bool>()))

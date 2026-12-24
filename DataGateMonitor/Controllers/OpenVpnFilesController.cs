@@ -6,6 +6,7 @@ using DataGateMonitor.DataBase.Services.Query.UserQuotaPlanTable;
 using DataGateMonitor.Models;
 using DataGateMonitor.Services.Api;
 using DataGateMonitor.Services.Api.Auth.Handlers.Interfaces;
+using DataGateMonitor.Services.DataGateOpenVpnManager;
 using DataGateMonitor.Services.DataGateOpenVpnManager.Interfaces;
 using DataGateMonitor.SharedModels.DataGateMonitor.OpenVpnFiles.Requests;
 using DataGateMonitor.SharedModels.DataGateMonitor.OpenVpnFiles.Responses;
@@ -218,7 +219,7 @@ public class OpenVpnFilesController(
 
     [HttpPost("revoke-file")]
     public async Task<ActionResult<ApiResponse<OvpnFileResponse>>> RevokeFile([FromBody] RevokeFileRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, [FromQuery] bool force = false)
     {
         if (await VpnServerAuthorizationHelper.RequireVpnServerAccessOrForbidAsync<OvpnFileResponse>(User,
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
@@ -226,9 +227,18 @@ public class OpenVpnFilesController(
 
         try
         {
-            var result = await ovpnFileApiService.RevokeOvpnFile(request, cancellationToken);
+            var result = force
+                ? await ovpnFileApiService.RevokeOvpnFileWithoutCertificate(request, cancellationToken)
+                : await ovpnFileApiService.RevokeOvpnFile(request, cancellationToken);
             var response = result.Adapt<OvpnFileResponse>();
             return Ok(ApiResponse<OvpnFileResponse>.SuccessResponse(response));
+        }
+        catch (OvpnCertificateNotFoundException ex)
+        {
+            logger.LogWarning(ex, "Certificate not found on node while revoking OVPN for {CommonName} on server {VpnServerId}",
+                request.CommonName, request.VpnServerId);
+            return Conflict(ApiResponse<OvpnFileResponse>.ErrorResponse(
+                $"{OvpnCertificateNotFoundException.ErrorCode}: certificate for {request.CommonName} was not found on the VPN server."));
         }
         catch (Exception ex)
         {
