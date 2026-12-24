@@ -1,4 +1,4 @@
-using DataGateMonitor.SharedModels.DataGateMonitor.FreeTierEnforcement.Requests;
+﻿using DataGateMonitor.SharedModels.DataGateMonitor.FreeTierEnforcement.Requests;
 using DataGateMonitor.SharedModels.DataGateMonitor.FreeTierEnforcement.Responses;
 
 namespace DataGateMonitor.Services.Users.Interfaces;
@@ -13,11 +13,12 @@ public interface IFreeTierEnforcementOverviewService
     Task<GetFreeTierEnforcementCandidatesResponse> GetCandidatesAsync(CancellationToken ct = default);
 
     /// <summary>
-    /// Free/Default users who are currently online and not subscribed to the required channel.
+    /// Free/Default users who used VPN within <paramref name="window"/> (not only those online right now)
+    /// and are not subscribed to the required channel. <c>IsConnected</c> marks those online now.
     /// Includes grace-period users (still unsubscribed). Used by the admin digest.
     /// </summary>
-    Task<GetFreeTierEnforcementCandidatesResponse> GetUnsubscribedConnectedAsync(
-        CancellationToken ct = default);
+    Task<GetFreeTierEnforcementCandidatesResponse> GetUnsubscribedRecentlyActiveAsync(
+        TimeSpan window, CancellationToken ct = default);
 
     Task<GetFreeTierDisconnectLogResponse> GetDisconnectLogAsync(
         GetFreeTierDisconnectLogRequest request, CancellationToken ct = default);

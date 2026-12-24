@@ -1,4 +1,4 @@
-using DataGateMonitor.DataBase.Services.Query.IssuedOvpnFileTable;
+﻿using DataGateMonitor.DataBase.Services.Query.IssuedOvpnFileTable;
 using DataGateMonitor.DataBase.Services.Query.QuotaPlanTable;
 using DataGateMonitor.DataBase.Services.Query.UserIdentityLinkTable;
 using DataGateMonitor.DataBase.Services.Query.UserQuotaPlanTable;
@@ -54,6 +54,9 @@ public class FreeTierEnforcementOverviewServiceTests
         _vpnServerQueryService.Setup(x => x.GetAll(false, false, null, It.IsAny<UserVpnServerAccessOverrides?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new VpnServer { Id = 100, ServerName = "srv-100" }]);
         _vpnServerClientQueryService.Setup(x => x.GetAllConnected(It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        _vpnServerClientQueryService
+            .Setup(x => x.GetActivitySince(It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
         _userQueryService
             .Setup(x => x.GetByIds(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
@@ -260,7 +263,7 @@ public class FreeTierEnforcementOverviewServiceTests
     }
 
     [Fact]
-    public async Task GetUnsubscribedConnectedAsync_IncludesGraceUserWhoIsOnlineButNotSubscribed()
+    public async Task GetUnsubscribedRecentlyActiveAsync_IncludesGraceUserWhoIsOnlineButNotSubscribed()
     {
         SetupCommonPlans();
         _userQuotaPlanQueryService.Setup(x => x.GetAllActive(It.IsAny<CancellationToken>())).ReturnsAsync(
@@ -297,7 +300,7 @@ public class FreeTierEnforcementOverviewServiceTests
             {
                 ["555"] = new User { Id = 42, DisplayName = "Grace" },
             });
-        _vpnServerClientQueryService.Setup(x => x.GetAllConnected(It.IsAny<CancellationToken>())).ReturnsAsync(
+        _vpnServerClientQueryService.Setup(x => x.GetActivitySince(It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ReturnsAsync(
         [
             new VpnServerClient
             {
@@ -309,7 +312,7 @@ public class FreeTierEnforcementOverviewServiceTests
         ]);
 
         var sut = CreateSut();
-        var digest = await sut.GetUnsubscribedConnectedAsync(CancellationToken.None);
+        var digest = await sut.GetUnsubscribedRecentlyActiveAsync(TimeSpan.FromDays(30), CancellationToken.None);
         var disconnectCandidates = await sut.GetCandidatesAsync(CancellationToken.None);
 
         Assert.Single(digest.Candidates);
@@ -322,7 +325,7 @@ public class FreeTierEnforcementOverviewServiceTests
     }
 
     [Fact]
-    public async Task GetUnsubscribedConnectedAsync_ExcludesOfflineUnsubscribedUsers()
+    public async Task GetUnsubscribedRecentlyActiveAsync_ExcludesUsersWithoutRecentActivity()
     {
         SetupCommonPlans();
         _userQuotaPlanQueryService.Setup(x => x.GetAllActive(It.IsAny<CancellationToken>())).ReturnsAsync(
@@ -358,7 +361,7 @@ public class FreeTierEnforcementOverviewServiceTests
             });
 
         var sut = CreateSut();
-        var digest = await sut.GetUnsubscribedConnectedAsync(CancellationToken.None);
+        var digest = await sut.GetUnsubscribedRecentlyActiveAsync(TimeSpan.FromDays(30), CancellationToken.None);
 
         Assert.Empty(digest.Candidates);
         _complianceService.Verify(
@@ -367,7 +370,7 @@ public class FreeTierEnforcementOverviewServiceTests
     }
 
     [Fact]
-    public async Task GetUnsubscribedConnectedAsync_SkipsComplianceForPaidConnectedUsers()
+    public async Task GetUnsubscribedRecentlyActiveAsync_SkipsComplianceForPaidConnectedUsers()
     {
         SetupCommonPlans();
         _userQuotaPlanQueryService.Setup(x => x.GetAllActive(It.IsAny<CancellationToken>())).ReturnsAsync(
@@ -381,7 +384,7 @@ public class FreeTierEnforcementOverviewServiceTests
             {
                 ["paid"] = new User { Id = 99, DisplayName = "Paid" },
             });
-        _vpnServerClientQueryService.Setup(x => x.GetAllConnected(It.IsAny<CancellationToken>())).ReturnsAsync(
+        _vpnServerClientQueryService.Setup(x => x.GetActivitySince(It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>())).ReturnsAsync(
         [
             new VpnServerClient
             {
@@ -393,12 +396,55 @@ public class FreeTierEnforcementOverviewServiceTests
         ]);
 
         var sut = CreateSut();
-        var digest = await sut.GetUnsubscribedConnectedAsync(CancellationToken.None);
+        var digest = await sut.GetUnsubscribedRecentlyActiveAsync(TimeSpan.FromDays(30), CancellationToken.None);
 
         Assert.Empty(digest.Candidates);
         _complianceService.Verify(
             x => x.EvaluateAccessForEnforcementAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Fact]
+    public async Task GetUnsubscribedRecentlyActiveAsync_IncludesOfflineUserWhoUsedVpnRecently()
+    {
+        SetupCommonPlans();
+        _userQuotaPlanQueryService.Setup(x => x.GetAllActive(It.IsAny<CancellationToken>())).ReturnsAsync(
+        [
+            new UserQuotaPlan { UserId = 42, QuotaPlanId = 1 },
+        ]);
+        _complianceService
+            .Setup(x => x.EvaluateAccessForEnforcementAsync(42, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new FreeTierAccessComplianceResult
+            {
+                IsApplicable = true,
+                IsCompliant = false,
+                IsChannelSubscribed = false,
+            });
+        _userQueryService
+            .Setup(x => x.GetByIds(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<int, User> { [42] = new User { Id = 42, DisplayName = "Left" } });
+        _vpnServerClientQueryService
+            .Setup(x => x.GetActivitySince(It.IsAny<DateTimeOffset>(), It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new VpnServerClient
+                {
+                    VpnServerId = 100,
+                    CommonName = "cn-42",
+                    ExternalId = "g42",
+                    UserId = 42,
+                    IsConnected = false,
+                    LastUpdate = DateTimeOffset.UtcNow.AddDays(-12),
+                },
+            ]);
+
+        var digest = await CreateSut().GetUnsubscribedRecentlyActiveAsync(TimeSpan.FromDays(30), CancellationToken.None);
+
+        var candidate = Assert.Single(digest.Candidates);
+        Assert.Equal(42, candidate.UserId);
+        Assert.False(candidate.IsConnected);
+        Assert.Equal("srv-100", candidate.VpnServerName);
+        Assert.Equal(0, digest.ConnectedCount);
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-using DataGateMonitor.DataBase.Services.Query.UserIdentityLinkTable;
+﻿using DataGateMonitor.DataBase.Services.Query.UserIdentityLinkTable;
 using DataGateMonitor.DataBase.Services.Query.UserTable;
 using DataGateMonitor.Models;
 using DataGateMonitor.Models.Helpers;
@@ -288,7 +288,7 @@ public class FreeTierUnsubscribedNotificationsTests
     public async Task Digest_LiveFetch_MarksDailySatisfied_SoBackgroundSkips()
     {
         var overview = new Mock<IFreeTierEnforcementOverviewService>();
-        overview.Setup(o => o.GetUnsubscribedConnectedAsync(It.IsAny<CancellationToken>()))
+        overview.Setup(o => o.GetUnsubscribedRecentlyActiveAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GetFreeTierEnforcementCandidatesResponse { Candidates = [] });
 
         var sender = new Mock<ITelegramDirectMessageSender>(MockBehavior.Strict);
@@ -322,7 +322,7 @@ public class FreeTierUnsubscribedNotificationsTests
     public async Task Digest_BuildDigestAsync_ReturnsTextAndCandidates()
     {
         var overview = new Mock<IFreeTierEnforcementOverviewService>();
-        overview.Setup(o => o.GetUnsubscribedConnectedAsync(It.IsAny<CancellationToken>()))
+        overview.Setup(o => o.GetUnsubscribedRecentlyActiveAsync(It.IsAny<TimeSpan>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new GetFreeTierEnforcementCandidatesResponse
             {
                 Candidates =

@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
     <PropertyGroup>
         <Nullable>enable</Nullable>
@@ -6,9 +6,9 @@
         <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
         <Product>DataGateMonitor</Product>
         <AssemblyTitle>DataGateMonitor</AssemblyTitle>
-        <Version>1.0.3.152</Version>
-        <AssemblyVersion>1.0.3.152</AssemblyVersion>
-        <FileVersion>1.0.3.152</FileVersion>
+        <Version>1.0.3.153</Version>
+        <AssemblyVersion>1.0.3.153</AssemblyVersion>
+        <FileVersion>1.0.3.153</FileVersion>
         <TargetFramework>net10.0</TargetFramework>
     </PropertyGroup>
 

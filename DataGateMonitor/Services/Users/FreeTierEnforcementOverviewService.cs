@@ -1,4 +1,4 @@
-using DataGateMonitor.DataBase.Services.Query.IssuedOvpnFileTable;
+﻿using DataGateMonitor.DataBase.Services.Query.IssuedOvpnFileTable;
 using DataGateMonitor.DataBase.Services.Query.QuotaPlanTable;
 using DataGateMonitor.DataBase.Services.Query.UserIdentityLinkTable;
 using DataGateMonitor.DataBase.Services.Query.UserQuotaPlanTable;
@@ -34,13 +34,16 @@ public sealed class FreeTierEnforcementOverviewService(
             connectedOnly: false,
             ct);
 
-    public Task<GetFreeTierEnforcementCandidatesResponse> GetUnsubscribedConnectedAsync(
-        CancellationToken ct = default)
-        // Online digest: start from connected sessions so we do not call Telegram for every Free/Default user.
-        => CollectConnectedUnsubscribedAsync(ct);
+    /// <summary>A session row not refreshed for this long is not trusted as "online" even if flagged connected.</summary>
+    private static readonly TimeSpan OnlineFreshness = TimeSpan.FromMinutes(10);
 
-    private async Task<GetFreeTierEnforcementCandidatesResponse> CollectConnectedUnsubscribedAsync(
-        CancellationToken ct)
+    public Task<GetFreeTierEnforcementCandidatesResponse> GetUnsubscribedRecentlyActiveAsync(
+        TimeSpan window, CancellationToken ct = default)
+        // Start from session activity so we do not call Telegram for every Free/Default account.
+        => CollectRecentlyActiveUnsubscribedAsync(window, ct);
+
+    private async Task<GetFreeTierEnforcementCandidatesResponse> CollectRecentlyActiveUnsubscribedAsync(
+        TimeSpan window, CancellationToken ct)
     {
         var freeTierUserIds = await GetFreeTierUserIdsAsync(ct);
         if (freeTierUserIds.Count == 0)
@@ -49,15 +52,20 @@ public sealed class FreeTierEnforcementOverviewService(
         var servers = await vpnServerQueryService.GetAll(ct: ct);
         var serverNameById = servers.ToDictionary(s => s.Id, s => s.ServerName);
 
-        var connected = (await vpnServerClientQueryService.GetAllConnected(ct))
+        var now = DateTimeOffset.UtcNow;
+        var connected = (await vpnServerClientQueryService.GetActivitySince(
+                now - window, now - OnlineFreshness, ct))
             .Where(c => !string.IsNullOrWhiteSpace(c.CommonName))
             .ToList();
         if (connected.Count == 0)
             return new GetFreeTierEnforcementCandidatesResponse();
 
         var userIdByConnection = await ResolveConnectedUserIdsAsync(connected, ct);
+        // Per user keep the session to show: online one first, otherwise the most recently active.
         var connectedByUserId = new Dictionary<int, VpnServerClient>();
-        foreach (var client in connected)
+        foreach (var client in connected
+                     .OrderByDescending(c => c.IsConnected)
+                     .ThenByDescending(c => c.LastUpdate))
         {
             if (!userIdByConnection.TryGetValue(client, out var userId))
                 continue;
@@ -106,10 +114,10 @@ public sealed class FreeTierEnforcementOverviewService(
                 IsMergedAccount = result.IsMergedAccount,
                 IsChannelSubscribed = result.IsChannelSubscribed,
                 IdentityProviders = FormatIdentityProviders(links),
-                IsConnected = true,
             };
 
             var session = connectedByUserId[userId];
+            dto.IsConnected = session.IsConnected;
             dto.VpnServerId = session.VpnServerId;
             dto.VpnServerName = serverNameById.GetValueOrDefault(session.VpnServerId);
             dto.CommonName = session.CommonName;
@@ -121,7 +129,7 @@ public sealed class FreeTierEnforcementOverviewService(
         {
             Candidates = candidates,
             TotalCount = candidates.Count,
-            ConnectedCount = candidates.Count,
+            ConnectedCount = candidates.Count(c => c.IsConnected),
         };
     }
 

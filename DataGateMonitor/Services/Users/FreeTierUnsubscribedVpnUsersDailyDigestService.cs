@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using DataGateMonitor.Services.Others;
 using DataGateMonitor.Services.TelegramBot.Interfaces;
 using DataGateMonitor.Services.Users.Interfaces;
@@ -20,6 +20,12 @@ public sealed class FreeTierUnsubscribedVpnUsersDailyDigestService(
     private const string LastSentUtcDateCacheKey = "free-tier-unsub-admin-digest:last-utc-date";
     private const string DigestResultCacheKey = "free-tier-unsub-admin-digest:result";
     private static readonly TimeSpan DigestResultTtl = TimeSpan.FromSeconds(30);
+
+    /// <summary>Everyone who used VPN within this window is listed, not only those online right now.</summary>
+    internal static readonly TimeSpan ActivityWindow = TimeSpan.FromDays(30);
+
+    /// <summary>Telegram caps a message at 4096 chars; the bot truncates at 4090.</summary>
+    private const int MaxMessageChars = 3800;
 
     public async Task TrySendDailyDigestAsync(CancellationToken ct = default)
     {
@@ -79,9 +85,10 @@ public sealed class FreeTierUnsubscribedVpnUsersDailyDigestService(
         }
 
         var todayUtc = DateOnly.FromDateTime(DateTime.UtcNow);
-        var overview = await overviewService.GetUnsubscribedConnectedAsync(ct);
+        var overview = await overviewService.GetUnsubscribedRecentlyActiveAsync(ActivityWindow, ct);
         var candidates = overview.Candidates
-            .OrderBy(c => c.DisplayName)
+            .OrderByDescending(c => c.IsConnected)
+            .ThenBy(c => c.DisplayName)
             .ToList();
 
         var result = new FreeTierUnsubscribedVpnDigestResponse
@@ -116,22 +123,24 @@ public sealed class FreeTierUnsubscribedVpnUsersDailyDigestService(
         DateOnly dayUtc,
         IReadOnlyList<FreeTierEnforcementCandidateDto> users)
     {
-        var merged = users.Where(u => u.IsMergedAccount).OrderBy(u => u.DisplayName).ToList();
-        var notMerged = users.Where(u => !u.IsMergedAccount).OrderBy(u => u.DisplayName).ToList();
-        var totalConnected = users.Count;
+        var merged = users.Where(u => u.IsMergedAccount).OrderByDescending(u => u.IsConnected).ThenBy(u => u.DisplayName).ToList();
+        var notMerged = users.Where(u => !u.IsMergedAccount).OrderByDescending(u => u.IsConnected).ThenBy(u => u.DisplayName).ToList();
+        var totalActive = users.Count;
+        var onlineNow = users.Count(u => u.IsConnected);
 
         var sb = new StringBuilder();
         sb.AppendLine("📅 Daily digest");
         sb.AppendLine("📋 Free/Default VPN without Telegram channel subscription");
         sb.AppendLine($"Date (UTC): {dayUtc:yyyy-MM-dd}");
-        sb.AppendLine($"Currently online: {totalConnected}");
+        sb.AppendLine($"Used VPN in last {(int)ActivityWindow.TotalDays} days: {totalActive}");
+        sb.AppendLine($"Online now: {onlineNow}");
         sb.AppendLine($"Merged (linked): {merged.Count}");
         sb.AppendLine($"Not merged: {notMerged.Count}");
 
-        if (totalConnected == 0)
+        if (totalActive == 0)
         {
             sb.AppendLine();
-            sb.AppendLine("No connected Free/Default users without channel subscription.");
+            sb.AppendLine("No Free/Default users without channel subscription used VPN in this period.");
             return sb.ToString();
         }
 
@@ -161,7 +170,7 @@ public sealed class FreeTierUnsubscribedVpnUsersDailyDigestService(
             parts.Add(user.Email.Trim());
         parts.Add($"TG:{tg}");
         parts.Add(server);
-        return "• " + string.Join(" | ", parts);
+        return (user.IsConnected ? "🟢 " : "• ") + string.Join(" | ", parts);
     }
 
     private static void AppendUserSection(
@@ -177,17 +186,17 @@ public sealed class FreeTierUnsubscribedVpnUsersDailyDigestService(
             return;
         }
 
-        const int maxLines = 40;
         var shown = 0;
         foreach (var user in users)
         {
-            if (shown >= maxLines)
+            var line = FormatUserLine(user);
+            if (sb.Length + line.Length + 40 > MaxMessageChars)
             {
-                sb.AppendLine($"… and {users.Count - maxLines} more");
+                sb.AppendLine($"… and {users.Count - shown} more (use the buttons / TG all / Email all)");
                 break;
             }
 
-            sb.AppendLine(FormatUserLine(user));
+            sb.AppendLine(line);
             shown++;
         }
     }
