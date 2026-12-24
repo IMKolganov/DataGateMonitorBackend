@@ -334,12 +334,12 @@ public class OpenVpnFilesControllerTests
     }
 
     [Fact]
-    public async Task RevokeFile_Force_Uses_WithoutCertificate()
+    public async Task RevokeFileForce_Uses_WithoutCertificate()
     {
         _service.Setup(s => s.RevokeOvpnFileWithoutCertificate(It.IsAny<RevokeFileRequest>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new DataGateMonitor.Models.IssuedOvpnFile());
 
-        var result = await _controller.RevokeFile(new RevokeFileRequest { CommonName = "cn", VpnServerId = 5 }, CancellationToken.None, force: true);
+        var result = await _controller.RevokeFileForce(new RevokeFileRequest { CommonName = "cn", VpnServerId = 5 }, CancellationToken.None);
 
         Assert.IsType<OkObjectResult>(result.Result);
         _service.Verify(s => s.RevokeOvpnFile(It.IsAny<RevokeFileRequest>(), It.IsAny<CancellationToken>()), Times.Never);

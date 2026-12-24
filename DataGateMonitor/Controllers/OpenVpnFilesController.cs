@@ -219,7 +219,7 @@ public class OpenVpnFilesController(
 
     [HttpPost("revoke-file")]
     public async Task<ActionResult<ApiResponse<OvpnFileResponse>>> RevokeFile([FromBody] RevokeFileRequest request,
-        CancellationToken cancellationToken, [FromQuery] bool force = false)
+        CancellationToken cancellationToken)
     {
         if (await VpnServerAuthorizationHelper.RequireVpnServerAccessOrForbidAsync<OvpnFileResponse>(User,
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
@@ -227,9 +227,7 @@ public class OpenVpnFilesController(
 
         try
         {
-            var result = force
-                ? await ovpnFileApiService.RevokeOvpnFileWithoutCertificate(request, cancellationToken)
-                : await ovpnFileApiService.RevokeOvpnFile(request, cancellationToken);
+            var result = await ovpnFileApiService.RevokeOvpnFile(request, cancellationToken);
             var response = result.Adapt<OvpnFileResponse>();
             return Ok(ApiResponse<OvpnFileResponse>.SuccessResponse(response));
         }
@@ -243,6 +241,31 @@ public class OpenVpnFilesController(
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to revoke OVPN for {CommonName} on server {VpnServerId}",
+                request.CommonName, request.VpnServerId);
+            return BadRequest(ApiResponse<OvpnFileResponse>.ErrorResponse(ex.Message));
+        }
+    }
+
+    /// <summary>
+    /// Dashboard only (not for bots/other clients): revokes even when the VPN node has no certificate for the file.
+    /// Call it only after <c>revoke-file</c> returned 409 CERTIFICATE_NOT_FOUND and the user confirmed "Revoke anyway".
+    /// </summary>
+    [HttpPost("revoke-file-force")]
+    public async Task<ActionResult<ApiResponse<OvpnFileResponse>>> RevokeFileForce(
+        [FromBody] RevokeFileRequest request, CancellationToken cancellationToken)
+    {
+        if (await VpnServerAuthorizationHelper.RequireVpnServerAccessOrForbidAsync<OvpnFileResponse>(User,
+                vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
+            return deny;
+
+        try
+        {
+            var result = await ovpnFileApiService.RevokeOvpnFileWithoutCertificate(request, cancellationToken);
+            return Ok(ApiResponse<OvpnFileResponse>.SuccessResponse(result.Adapt<OvpnFileResponse>()));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to force revoke OVPN for {CommonName} on server {VpnServerId}",
                 request.CommonName, request.VpnServerId);
             return BadRequest(ApiResponse<OvpnFileResponse>.ErrorResponse(ex.Message));
         }

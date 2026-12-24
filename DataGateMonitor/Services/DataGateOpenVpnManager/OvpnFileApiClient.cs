@@ -19,6 +19,7 @@ public class OvpnFileApiClient(
 {
     private const string EndpointOvpnFilesAdd = "api/ovpn-files/add";
     private const string EndpointOvpnFilesRevoke = "api/ovpn-files/revoke";
+    private const string EndpointOvpnFilesRevokeWithoutCertificate = "api/ovpn-files/revoke-without-certificate";
     private const string EndpointOvpnFilesDownload = "api/ovpn-files/download";
 
     private async Task<HttpClient> GetClientForServer(int serverId, CancellationToken cancellationToken)
@@ -98,7 +99,7 @@ public class OvpnFileApiClient(
                 "backend", "DataGateOpenVpnManager");
             client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", jwt);
 
-            var endpoint = force ? $"{EndpointOvpnFilesRevoke}?force=true" : EndpointOvpnFilesRevoke;
+            var endpoint = force ? EndpointOvpnFilesRevokeWithoutCertificate : EndpointOvpnFilesRevoke;
             var response = await client.PostAsync(endpoint, ProjectJson.ToJsonContent(request), cancellationToken);
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             {
