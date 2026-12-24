@@ -6,6 +6,7 @@ using DataGateMonitor.DataBase.Services.Query.UserQuotaPlanTable;
 using DataGateMonitor.Models;
 using DataGateMonitor.Services.Api;
 using DataGateMonitor.Services.Api.Auth.Handlers.Interfaces;
+using DataGateMonitor.Services.DataGateOpenVpnManager;
 using DataGateMonitor.Services.DataGateOpenVpnManager.Interfaces;
 using DataGateMonitor.SharedModels.DataGateMonitor.OpenVpnFiles.Requests;
 using DataGateMonitor.SharedModels.DataGateMonitor.OpenVpnFiles.Responses;
@@ -230,9 +231,41 @@ public class OpenVpnFilesController(
             var response = result.Adapt<OvpnFileResponse>();
             return Ok(ApiResponse<OvpnFileResponse>.SuccessResponse(response));
         }
+        catch (OvpnCertificateNotFoundException ex)
+        {
+            logger.LogWarning(ex, "Certificate not found on node while revoking OVPN for {CommonName} on server {VpnServerId}",
+                request.CommonName, request.VpnServerId);
+            return Conflict(ApiResponse<OvpnFileResponse>.ErrorResponse(
+                $"{OvpnCertificateNotFoundException.ErrorCode}: certificate for {request.CommonName} was not found on the VPN server."));
+        }
         catch (Exception ex)
         {
             logger.LogError(ex, "Failed to revoke OVPN for {CommonName} on server {VpnServerId}",
+                request.CommonName, request.VpnServerId);
+            return BadRequest(ApiResponse<OvpnFileResponse>.ErrorResponse(ex.Message));
+        }
+    }
+
+    /// <summary>
+    /// Dashboard only (not for bots/other clients): revokes even when the VPN node has no certificate for the file.
+    /// Call it only after <c>revoke-file</c> returned 409 CERTIFICATE_NOT_FOUND and the user confirmed "Revoke anyway".
+    /// </summary>
+    [HttpPost("revoke-file-force")]
+    public async Task<ActionResult<ApiResponse<OvpnFileResponse>>> RevokeFileForce(
+        [FromBody] RevokeFileRequest request, CancellationToken cancellationToken)
+    {
+        if (await VpnServerAuthorizationHelper.RequireVpnServerAccessOrForbidAsync<OvpnFileResponse>(User,
+                vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
+            return deny;
+
+        try
+        {
+            var result = await ovpnFileApiService.RevokeOvpnFileWithoutCertificate(request, cancellationToken);
+            return Ok(ApiResponse<OvpnFileResponse>.SuccessResponse(result.Adapt<OvpnFileResponse>()));
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to force revoke OVPN for {CommonName} on server {VpnServerId}",
                 request.CommonName, request.VpnServerId);
             return BadRequest(ApiResponse<OvpnFileResponse>.ErrorResponse(ex.Message));
         }

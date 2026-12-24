@@ -34,6 +34,10 @@ public interface IOvpnFileApiService
     Task<IssuedOvpnFile> RevokeOvpnFile(RevokeFileRequest request,
         CancellationToken cancellationToken);
 
+    /// <summary>Same as <see cref="RevokeOvpnFile"/> but proceeds when the node has no certificate for the file.</summary>
+    Task<IssuedOvpnFile> RevokeOvpnFileWithoutCertificate(RevokeFileRequest request,
+        CancellationToken cancellationToken);
+
     Task<DownloadFileResponse> DownloadOvpnFile(DownloadFileRequest request,
         CancellationToken cancellationToken, bool isRevoked = false);
     
