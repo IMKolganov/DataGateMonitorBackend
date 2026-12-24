@@ -47,6 +47,14 @@ public class VpnServer : BaseEntity<int>
     /// <summary>Last error from Xray node client poll (HTTP failure or node-reported <c>PollError</c>).</summary>
     public string? XrayClientsPollError { get; set; }
 
+    /// <summary>
+    /// Last Xray runtime configuration reported by the node <c>/api/info</c> (JSON of
+    /// <c>XrayNodeConfigResponse</c>; no secrets). Null for OpenVPN servers and nodes that do not report it.
+    /// </summary>
+    public string? XrayNodeConfigJson { get; set; }
+
+    public DateTimeOffset? XrayNodeConfigUpdatedAt { get; set; }
+
     /// <summary>Optional UI folder for the servers list. Null = ungrouped.</summary>
     public int? VpnServerGroupId { get; set; }
 

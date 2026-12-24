@@ -252,8 +252,15 @@ public class OvpnFileApiService(
                    "(server id / common name) do not match the stored record.");
     }
 
-    public async Task<IssuedOvpnFile> RevokeOvpnFile(
+    public Task<IssuedOvpnFile> RevokeOvpnFile(RevokeFileRequest request, CancellationToken ct) =>
+        RevokeOvpnFileCore(request, false, ct);
+
+    public Task<IssuedOvpnFile> RevokeOvpnFileWithoutCertificate(RevokeFileRequest request, CancellationToken ct) =>
+        RevokeOvpnFileCore(request, true, ct);
+
+    private async Task<IssuedOvpnFile> RevokeOvpnFileCore(
         RevokeFileRequest request,
+        bool force,
         CancellationToken ct)
     {
         await RequireOpenVpnServerAsync(request.VpnServerId, ct);
@@ -305,10 +312,11 @@ public class OvpnFileApiService(
 
         revokeOvpnFileRequest.OvpnFilePath = issuedOvpnFile.FilePath;
             
-        var result = await ovpnFileApiClient.RevokeOvpnFile(
-            request.VpnServerId,
-            revokeOvpnFileRequest,
-            ct);
+        var result = force
+            ? await ovpnFileApiClient.RevokeOvpnFileWithoutCertificate(
+                request.VpnServerId, revokeOvpnFileRequest, ct)
+            : await ovpnFileApiClient.RevokeOvpnFile(
+                request.VpnServerId, revokeOvpnFileRequest, ct);
 
         issuedOvpnFile.IsRevoked = result;
         
