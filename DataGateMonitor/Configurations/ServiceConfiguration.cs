@@ -172,6 +172,7 @@ public static class ServiceConfiguration
         });
         services.AddScoped<IVpnNodePublicIpLookup, VpnNodePublicIpLookup>();
         services.AddScoped<IVpnServerCoordinateEnricher, VpnServerCoordinateEnricher>();
+        services.AddScoped<IVpnServerCoordinateBackfillService, VpnServerCoordinateBackfillService>();
         services.AddScoped<IVpnServerClientPresenceService, VpnServerClientPresenceService>();
 
         services.AddScoped<IUserService, UserService>();
