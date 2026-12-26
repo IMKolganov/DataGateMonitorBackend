@@ -1,4 +1,5 @@
 ﻿using DataGateMonitor.DataBase.Contexts;
+using DataGateMonitor.Services.Api;
 using DataGateMonitor.SharedModels.Notifications.Requests;
 using DataGateMonitor.SharedModels.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +8,8 @@ namespace DataGateMonitor.Services.Others.Notifications.OvpnFileApi;
 
 public class OvpnFileNotificationService(
     INotificationService notifications,
-    ApplicationDbContext db) : IOvpnFileNotificationService
+    ApplicationDbContext db,
+    IHttpContextAccessor? httpContextAccessor = null) : IOvpnFileNotificationService
 {
     private static readonly string[] ReadChannels = ["web", "telegram"];
     private static readonly string[] ChangeChannels = ["web", "telegram"];
@@ -154,7 +156,7 @@ public class OvpnFileNotificationService(
             vpnServerId, NotificationSeverity.Info, ChangeChannels, ct);
     }
 
-    private Task NotifyAsync(
+    private async Task NotifyAsync(
         VpnProfileNotificationStack stack,
         ApplicationNotificationKind preferenceKind,
         string type,
@@ -167,7 +169,17 @@ public class OvpnFileNotificationService(
         int? actorUserId = null)
     {
         var source = stack == VpnProfileNotificationStack.Xray ? "xray-client-links" : "openvpn-files";
-        return notifications.NotifyAdmins(new NotifyAdminsRequest
+
+        // Issue / revoke: record which signed-in user (an admin on the dashboard) did it. Service callers
+        // (bot / App tokens) have no user id, so the actor stays empty for them.
+        if (type.EndsWith(".issued", StringComparison.Ordinal) || type.EndsWith(".revoked", StringComparison.Ordinal))
+        {
+            actorUserId ??= ResolveActorUserId();
+            if (actorUserId is { } actor && await ResolveUserNameAsync(actor, ct) is { } actorName)
+                message = $"{message}; IssuedBy={actorName}";
+        }
+
+        await notifications.NotifyAdmins(new NotifyAdminsRequest
         {
             Type = type,
             Title = title,
@@ -178,6 +190,20 @@ public class OvpnFileNotificationService(
             ActorUserId = actorUserId,
             PreferenceKind = preferenceKind
         }, channels, ct);
+    }
+
+    private int? ResolveActorUserId() =>
+        httpContextAccessor?.HttpContext?.User is { } user && HttpUserContext.TryGetUserId(user, out var id) && id > 0
+            ? id
+            : null;
+
+    private async Task<string?> ResolveUserNameAsync(int userId, CancellationToken ct)
+    {
+        var name = await db.Users.AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.DisplayName)
+            .FirstOrDefaultAsync(ct);
+        return string.IsNullOrWhiteSpace(name) ? null : name.Trim();
     }
 
     private async Task<string?> ResolveDisplayNameAsync(string? externalId, CancellationToken ct)

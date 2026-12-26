@@ -6,6 +6,7 @@ using DataGateMonitor.DataBase.Services.Query.UserQuotaPlanTable;
 using DataGateMonitor.Models;
 using DataGateMonitor.Services.Api;
 using DataGateMonitor.Services.Api.Auth.Handlers.Interfaces;
+using DataGateMonitor.Services.Api.IssuedFiles;
 using DataGateMonitor.Services.DataGateOpenVpnManager;
 using DataGateMonitor.Services.DataGateOpenVpnManager.Interfaces;
 using DataGateMonitor.SharedModels.DataGateMonitor.OpenVpnFiles.Requests;
@@ -28,7 +29,8 @@ public class OpenVpnFilesController(
     ILogger<OpenVpnFilesController> logger,
     IUserQuotaPlanQueryService userQuotaPlanQueryService,
     IQuotaPlanAllowedServerQueryService quotaPlanAllowedServerQueryService,
-    IVpnServerAccessQueryService vpnServerAccessQueryService) : BaseController
+    IVpnServerAccessQueryService vpnServerAccessQueryService,
+    IIssuedFileAccessGuard issuedFileAccessGuard) : BaseController
 {
     [HttpGet("by-token/{token}")]
     public async Task<ActionResult<ApiResponse<OvpnFileResponse>>> GetByToken([FromRoute] ByTokenRequest request,
@@ -61,10 +63,13 @@ public class OpenVpnFilesController(
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
 
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+
         try
         {
             var result = await ovpnFileApiService.GetAllByVpnServerId(request.VpnServerId,
                 cancellationToken);
+            result = scope.Filter(result);
             var response = result.Adapt<OvpnFilesResponse>();
             return Ok(ApiResponse<OvpnFilesResponse>.SuccessResponse(response));
         }
@@ -83,10 +88,15 @@ public class OpenVpnFilesController(
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
 
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!scope.OwnsExternalId(request.ExternalId))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<OvpnFilesResponse>();
+
         try
         {
             var result = await ovpnFileApiService.GetAllByExternalIdAndVpnServerId(
                 request.VpnServerId, request.ExternalId, cancellationToken);
+            result = scope.Filter(result);
 
             var response = result.Adapt<OvpnFilesResponse>();
 
@@ -108,10 +118,13 @@ public class OpenVpnFilesController(
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
 
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+
         try
         {
             var result = await ovpnFileApiService.GetAllByVpnServerIdWithToken(
                 request.VpnServerId, cancellationToken);
+            result = scope.FilterWithTokens(result);
 
             return Ok(ApiResponse<OvpnFilesWithTokensResponse>.SuccessResponse(
                 result.Adapt<OvpnFilesWithTokensResponse>()));
@@ -132,10 +145,15 @@ public class OpenVpnFilesController(
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
 
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!scope.OwnsExternalId(request.ExternalId))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<OvpnFilesWithTokensResponse>();
+
         try
         {
             var result = await ovpnFileApiService.GetAllByExternalIdAndVpnServerIdWithToken(
                 request.VpnServerId, request.ExternalId, cancellationToken);
+            result = scope.FilterWithTokens(result);
 
             var response = result.Adapt<OvpnFilesWithTokensResponse>();
 
@@ -154,10 +172,15 @@ public class OpenVpnFilesController(
     public async Task<ActionResult<ApiResponse<OvpnFilesResponse>>> GetFiles([FromRoute] ByExternalIdRequest request,
         CancellationToken cancellationToken)
     {
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!scope.OwnsExternalId(request.ExternalId))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<OvpnFilesResponse>();
+
         try
         {
             var result = await ovpnFileApiService.GetAllByExternalId(
                 request.ExternalId, cancellationToken);
+            result = scope.Filter(result);
             result = await FilterIssuedFilesByQuotaPlanAsync(result, cancellationToken);
 
             var response = result.Adapt<OvpnFilesResponse>();
@@ -225,6 +248,11 @@ public class OpenVpnFilesController(
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
 
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!await issuedFileAccessGuard.CanAccessOvpnFileAsync(scope, request.VpnServerId, request.OvpnFileId, request.CommonName,
+                cancellationToken))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<OvpnFileResponse>();
+
         try
         {
             var result = await ovpnFileApiService.RevokeOvpnFile(request, cancellationToken);
@@ -258,6 +286,11 @@ public class OpenVpnFilesController(
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
 
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!await issuedFileAccessGuard.CanAccessOvpnFileAsync(scope, request.VpnServerId, request.OvpnFileId, request.CommonName,
+                cancellationToken))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<OvpnFileResponse>();
+
         try
         {
             var result = await ovpnFileApiService.RevokeOvpnFileWithoutCertificate(request, cancellationToken);
@@ -278,6 +311,11 @@ public class OpenVpnFilesController(
         if (await VpnServerAuthorizationHelper.RequireVpnServerAccessOrForbidAsync<DownloadFileResponse>(User,
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
+
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!await issuedFileAccessGuard.CanAccessOvpnFileAsync(scope, request.VpnServerId, request.IssuedOvpnFileId, null,
+                cancellationToken))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<DownloadFileResponse>();
 
         try
         {
@@ -300,6 +338,11 @@ public class OpenVpnFilesController(
         if (await VpnServerAuthorizationHelper.RequireVpnServerAccessOrForbidAsync<DownloadFileResponse>(User,
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
+
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!await issuedFileAccessGuard.CanAccessOvpnFileAsync(scope, request.VpnServerId, null, request.CommonName,
+                cancellationToken))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<DownloadFileResponse>();
 
         try
         {

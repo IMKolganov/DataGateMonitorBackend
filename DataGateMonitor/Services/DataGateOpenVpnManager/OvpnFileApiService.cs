@@ -175,6 +175,7 @@ public class OvpnFileApiService(
             request.CommonName,
             request.VpnServerId);
 
+        var ownerUserId = await ResolveOwnerUserIdAsync(request.ExternalId, ct);
         request.ExternalId = await ResolveVpnExternalIdAsync(request.ExternalId, ct);
         await RequireTargetUserServerAccessAsync(request, ct);
         
@@ -212,6 +213,7 @@ public class OvpnFileApiService(
         issuedOvpnFile.PemFilePath = "unavailable";
         issuedOvpnFile.ReqFilePath = "unavailable";
         issuedOvpnFile.IsRevoked = false;
+        issuedOvpnFile.OwnerUserId = ownerUserId;
 
         var newIssuedOvpnFile = await issuedOvpnFileCommandService.Add(
             issuedOvpnFile,
@@ -402,6 +404,14 @@ public class OvpnFileApiService(
 
         await issuedOvpnFileTokenCommandService.Add(token, true, ct);
         return token;
+    }
+
+    /// <summary>User the file is issued for, from the identity link of the requested external id; null if unlinked.</summary>
+    private async Task<int?> ResolveOwnerUserIdAsync(string externalId, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(externalId))
+            return null;
+        return (await userIdentityLinkQueryService.GetByExternalId(externalId.Trim(), ct))?.UserId;
     }
 
     private Task<string> ResolveVpnExternalIdAsync(string externalId, CancellationToken ct) =>

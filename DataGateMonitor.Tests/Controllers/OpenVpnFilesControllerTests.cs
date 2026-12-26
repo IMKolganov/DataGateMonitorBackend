@@ -30,7 +30,7 @@ public class OpenVpnFilesControllerTests
     public OpenVpnFilesControllerTests()
     {
         _controller = new OpenVpnFilesController(_service.Object, _logger.Object, _userQuotaPlan.Object,
-            _quotaAllowed.Object, _vpnAccess.Object);
+            _quotaAllowed.Object, _vpnAccess.Object, TestIssuedFileGuard.Create());
         SetUserAsAdmin(_controller);
     }
 
@@ -235,7 +235,8 @@ public class OpenVpnFilesControllerTests
         SetUser(_controller, new ClaimsPrincipal(new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.Role, "VpnUser"),
-                new Claim(ClaimTypes.NameIdentifier, "777")
+                new Claim(ClaimTypes.NameIdentifier, "777"),
+                new Claim("externalId", "legacy-user")
             ],
             "mock")));
 
@@ -243,7 +244,7 @@ public class OpenVpnFilesControllerTests
             .ReturnsAsync((DataGateMonitor.Models.UserQuotaPlan?)null);
         _service.Setup(s => s.GetAllByExternalId("legacy-user", It.IsAny<CancellationToken>()))
             .ReturnsAsync([
-                new DataGateMonitor.Models.IssuedOvpnFile { VpnServerId = 10, CommonName = "legacy-cn" }
+                new DataGateMonitor.Models.IssuedOvpnFile { OwnerUserId = 777, VpnServerId = 10, CommonName = "legacy-cn" }
             ]);
 
         var result = await _controller.GetFiles(new ByExternalIdRequest { ExternalId = "legacy-user" }, CancellationToken.None);

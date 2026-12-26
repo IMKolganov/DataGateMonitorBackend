@@ -12,11 +12,14 @@ namespace DataGateMonitor.Models;
 /// Renaming the entity or <c>/api/open-vpn-files</c> is a breaking change and should ship only with a versioned
 /// HTTP API and migration plan for all consumers (dashboard, bots, mobile).
 /// </remarks>
-public class IssuedOvpnFile : BaseEntity<int>
+public class IssuedOvpnFile : BaseEntity<int>, IOwnedIssuedFile
 {
     [Required]
     public int VpnServerId { get; set; }
     public string ExternalId { get; set; } = string.Empty;
+
+    /// <summary>User the file was issued for. Null for legacy rows and node-issued (local) files.</summary>
+    public int? OwnerUserId { get; set; }
     [Required]
     public string CommonName { get; set; } = null!;
     public string? CertId { get; set; } = string.Empty;
