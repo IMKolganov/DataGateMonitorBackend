@@ -27,6 +27,7 @@ public class VpnServerService(
     IVpnServerStatusLogQueryService openVpnServerStatusLogQueryService,
     IVpnServerOvpnFileConfigQueryService openVpnServerOvpnFileConfigQueryService,
     IVpnNodePublicIpLookup vpnNodePublicIpLookup,
+    IVpnServerCoordinateBackfillService coordinateBackfillService,
     ITransactionRunner transactionRunner,
     IUserQueryService userQueryService,
     ICommandService<VpnServer, int> openVpnServerCommandService,
@@ -174,6 +175,7 @@ public class VpnServerService(
                     openVpnServer.Id, ct);
                 var nodePublicIp = await vpnNodePublicIpLookup.GetAsync(
                     openVpnServer.Id, VpnServerType.OpenVpn, ct);
+                await coordinateBackfillService.TryBackfillAsync(openVpnServer, nodePublicIp, ct);
                 serverInfo.OpenVpnState.ServerRemoteIp = VpnServerApiUrlHelper.ResolveReportedRemoteIp(
                     nodePublicIp,
                     ovpnConfig?.VpnServerIp,
