@@ -45,6 +45,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<VpnServerPiHoleConfig> VpnServerPiHoleConfigs { get; set; } = null!;
     public DbSet<VpnServerClientTraffic> VpnServerClientTraffics { get; set; } = null!;
     public DbSet<VpnServerClientTrafficDaily> VpnServerClientTrafficDailies { get; set; } = null!;
+    public DbSet<Announcement> Announcements { get; set; } = null!;
     public DbSet<Notification> Notifications { get; set; } = null!;
     public DbSet<NotificationRecipient> NotificationRecipients { get; set; } = null!;
     public DbSet<User> Users { get; set; } = null!;
@@ -78,6 +79,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     {
         modelBuilder.HasDefaultSchema(_defaultSchema);
         base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfiguration(new AnnouncementConfiguration());
         modelBuilder.ApplyConfiguration(new VpnServerStatusLogConfiguration());
         modelBuilder.ApplyConfiguration(new VpnServerClientConfiguration());
         modelBuilder.ApplyConfiguration(new VpnServerConfiguration());
