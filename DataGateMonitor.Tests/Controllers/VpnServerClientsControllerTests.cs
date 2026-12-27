@@ -14,6 +14,7 @@ using DataGateMonitor.Services.Api.Auth.Handlers.Interfaces;
 using DataGateMonitor.Services.Users.Interfaces;
 using DataGateMonitor.SharedModels.DataGateMonitor.VpnServerClients.Requests;
 using DataGateMonitor.SharedModels.DataGateMonitor.VpnServerClients.Responses;
+using DataGateMonitor.SharedModels.DataGateMonitor.VpnServers.Dto;
 using DataGateMonitor.SharedModels.Responses;
 
 namespace DataGateMonitor.Tests.Controllers;
@@ -65,6 +66,25 @@ public class VpnServerClientsControllerTests
                     "mock")),
             },
         };
+    }
+
+    [Theory]
+    [InlineData("Admin", 1)]
+    [InlineData("User", 0)]
+    public async Task ConnectedClients_Are_Enriched_For_Privileged_Callers_Only(string role, int calls)
+    {
+        _overviewQuery
+            .Setup(q => q.GetAllConnectedVpnServerClientsAsync(It.IsAny<GetConnectedClientsRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new VpnClientInfoResponseList { TotalCount = 0 });
+        _controller.ControllerContext.HttpContext.User =
+            new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], "mock"));
+
+        await _controller.GetAllConnectedClients(
+            new GetConnectedClientsRequest { VpnServerId = 5 }, CancellationToken.None);
+
+        _enrichment.Verify(
+            e => e.EnrichSessionsAsync(It.IsAny<IReadOnlyCollection<VpnClientInfoDto>>(), It.IsAny<CancellationToken>()),
+            Times.Exactly(calls));
     }
 
     [Fact]
