@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.Extensions.Configuration;
 using DataGateMonitor.Services.Api.Auth.Registers;
 using Xunit;
@@ -9,14 +10,7 @@ public class MicroserviceTokenServiceTests
     [Fact]
     public void GenerateToken_ReturnsNonEmptyJwt()
     {
-        var baseDir = AppContext.BaseDirectory;
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["MicroserviceJwt:PrivateKeyPath"] = Path.Combine("resources", "certs", "private-microservice.key"),
-                ["MicroserviceJwt:PublicKeyPath"] = Path.Combine("resources", "certs", "public-microservice.key"),
-            })
-            .Build();
+        var config = CreateConfigWithFreshKeys();
 
         var sut = new MicroserviceTokenService(config);
 
@@ -30,13 +24,7 @@ public class MicroserviceTokenServiceTests
     [Fact]
     public void GetPublicKeyPem_ReturnsPemContent()
     {
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["MicroserviceJwt:PrivateKeyPath"] = Path.Combine("resources", "certs", "private-microservice.key"),
-                ["MicroserviceJwt:PublicKeyPath"] = Path.Combine("resources", "certs", "public-microservice.key"),
-            })
-            .Build();
+        var config = CreateConfigWithFreshKeys();
 
         var sut = new MicroserviceTokenService(config);
 
@@ -44,5 +32,24 @@ public class MicroserviceTokenServiceTests
 
         Assert.Contains("BEGIN", pem);
         Assert.Contains("KEY", pem);
+    }
+
+    /// <summary>The real keys are deployment secrets and are not in the repository.</summary>
+    private static IConfiguration CreateConfigWithFreshKeys()
+    {
+        var directory = Directory.CreateTempSubdirectory("microservice-jwt-").FullName;
+        using var rsa = RSA.Create(2048);
+        var privatePath = Path.Combine(directory, "private.key");
+        var publicPath = Path.Combine(directory, "public.key");
+        File.WriteAllText(privatePath, rsa.ExportPkcs8PrivateKeyPem());
+        File.WriteAllText(publicPath, rsa.ExportSubjectPublicKeyInfoPem());
+
+        return new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["MicroserviceJwt:PrivateKeyPath"] = privatePath,
+                ["MicroserviceJwt:PublicKeyPath"] = publicPath,
+            })
+            .Build();
     }
 }

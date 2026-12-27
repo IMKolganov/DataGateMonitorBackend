@@ -91,4 +91,25 @@ public class InstalledAppsServiceTests
         Assert.Equal(["b.two"], await StoredAsync(1, "tv"));
         Assert.Equal(["c.three"], await StoredAsync(2, "phone"));
     }
+
+    [Fact]
+    public async Task Replace_SkipsNullAndBlankEntries()
+    {
+        var result = await CreateSut().ReplaceAsync(
+            Snapshot("inst", null!, App("  "), App(null!), App(" a.one ")), 1, CancellationToken.None);
+
+        Assert.Equal(1, result.Total);
+        Assert.Equal(["a.one"], await StoredAsync(1, "inst"));
+    }
+
+    [Theory]
+    [InlineData("", 1)]
+    [InlineData("inst", PutInstalledAppsRequest.MaxApps + 1)]
+    public void Request_OutsideTheLimits_FailsValidation(string installationId, int count)
+    {
+        var request = Snapshot(installationId, [.. Enumerable.Range(0, count).Select(i => App($"p{i}"))]);
+
+        Assert.False(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+            request, new(request), null, validateAllProperties: true));
+    }
 }

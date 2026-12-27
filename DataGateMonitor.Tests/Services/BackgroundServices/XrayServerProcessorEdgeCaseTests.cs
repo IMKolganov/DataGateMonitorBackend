@@ -28,6 +28,7 @@ public class XrayServerProcessorEdgeCaseTests
         services.AddSingleton(serverCmd.Object);
         services.AddSingleton(presence.Object);
         services.AddSingleton((statusLog ?? new Mock<IXrayVpnServerStatusLogService>(MockBehavior.Loose)).Object);
+        services.AddSingleton(Mock.Of<DataGateMonitor.Services.VpnManagerReleases.IVpnServerManagerVersionPersister>());
         return services.BuildServiceProvider();
     }
 

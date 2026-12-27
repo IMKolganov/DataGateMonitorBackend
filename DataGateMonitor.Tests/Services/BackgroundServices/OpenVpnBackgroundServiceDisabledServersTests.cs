@@ -83,6 +83,7 @@ public class OpenVpnBackgroundServiceDisabledServersTests : IDisposable
         services.AddSingleton(Mock.Of<IServerOpenVpnNotificationService>());
         services.AddSingleton(Mock.Of<ILogger<OpenVpnServerProcessor>>());
         services.AddSingleton(Mock.Of<ILogger<XrayServerProcessor>>());
+        services.AddSingleton(Mock.Of<DataGateMonitor.Services.VpnManagerReleases.IVpnServerManagerVersionPersister>());
         var sp = services.BuildServiceProvider();
 
         var logStore = new Mock<IStatusStreamLogStore>();
