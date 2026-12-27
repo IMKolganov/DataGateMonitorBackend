@@ -23,5 +23,6 @@ public class IssuedXrayClientLinkConfiguration : BaseEntityConfiguration<IssuedX
         entity.Property(e => e.ReqFilePath).IsRequired().HasMaxLength(500);
         entity.Property(e => e.IsRevoked).IsRequired().HasDefaultValue(false);
         entity.Property(e => e.Message).HasMaxLength(500);
+        entity.HasIndex(e => e.OwnerUserId);
     }
 }

@@ -149,6 +149,9 @@ public sealed class XrayClientLinkService(
         logger.LogInformation("Add Xray client link: CommonName={Cn}, VpnServerId={Id}", request.CommonName,
             request.VpnServerId);
 
+        var ownerUserId = string.IsNullOrWhiteSpace(request.ExternalId)
+            ? null
+            : (await userIdentityLinkQueryService.GetByExternalId(request.ExternalId.Trim(), ct))?.UserId;
         request.ExternalId = await ResolveVpnExternalIdAsync(request.ExternalId, ct);
         await RequireTargetUserServerAccessAsync(request, ct);
 
@@ -181,6 +184,7 @@ public sealed class XrayClientLinkService(
 
         var meta = await xrayClientLinkMicroserviceClient.AddClientLink(request.VpnServerId, microRequest, ct);
         var entity = ToNewEntity(request, meta);
+        entity.OwnerUserId = ownerUserId;
 
         var saved = await issuedXrayClientLinkCommandService.Add(entity, true, ct);
         if (saved.Id <= 0)

@@ -12,7 +12,8 @@ namespace DataGateMonitor.Controllers;
 [Route("api/mobile")]
 [ApiController]
 [Authorize]
-public class MobileController(IDeviceService deviceService, IInstalledAppsService installedAppsService)
+public class MobileController(IDeviceService deviceService, IInstalledAppsService installedAppsService,
+    IRecommendedBypassAppsService recommendedBypassAppsService)
     : BaseController
 {
     [HttpPost("add-android-installation-id")]
@@ -43,5 +44,25 @@ public class MobileController(IDeviceService deviceService, IInstalledAppsServic
         var result = await installedAppsService.ReplaceAsync(request, userId, ct);
 
         return Ok(ApiResponse<PutInstalledAppsResponse>.SuccessResponse(result));
+    }
+
+    [HttpGet("recommended-bypass-apps")]
+    [ProducesResponseType(typeof(ApiResponse<RecommendedBypassAppsResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<RecommendedBypassAppsResponse>>> GetRecommendedBypassApps(
+        CancellationToken ct)
+    {
+        var result = await recommendedBypassAppsService.GetAsync(ct);
+        return Ok(ApiResponse<RecommendedBypassAppsResponse>.SuccessResponse(result));
+    }
+
+    [HttpPut("recommended-bypass-apps")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<RecommendedBypassAppsResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<RecommendedBypassAppsResponse>>> PutRecommendedBypassApps(
+        [FromBody] PutRecommendedBypassAppsRequest request,
+        CancellationToken ct)
+    {
+        var result = await recommendedBypassAppsService.ReplaceAsync(request.PackageNames, ct);
+        return Ok(ApiResponse<RecommendedBypassAppsResponse>.SuccessResponse(result));
     }
 }
