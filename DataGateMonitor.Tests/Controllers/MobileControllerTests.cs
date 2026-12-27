@@ -26,7 +26,7 @@ public class MobileControllerTests
                 Application = new DeviceDto { InstallationId = "install-1" }
             });
 
-        var controller = new MobileController(devices.Object)
+        var controller = new MobileController(devices.Object, Mock.Of<DataGateMonitor.Services.Mobile.IInstalledAppsService>())
         {
             ControllerContext = new ControllerContext
             {
@@ -54,7 +54,7 @@ public class MobileControllerTests
     public async Task AddAndroidInstallationId_ReturnsUnauthorized_WhenUserIdMissing()
     {
         var devices = new Mock<IDeviceService>(MockBehavior.Strict);
-        var controller = new MobileController(devices.Object)
+        var controller = new MobileController(devices.Object, Mock.Of<DataGateMonitor.Services.Mobile.IInstalledAppsService>())
         {
             ControllerContext = new ControllerContext
             {
