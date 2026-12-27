@@ -22,7 +22,8 @@ public class AnnouncementsController(IAnnouncementService announcementService) :
         CancellationToken cancellationToken)
     {
         int? readerId = HttpUserContext.TryGetUserId(User, out var userId) ? userId : null;
-        var data = await announcementService.GetLatestAsync(request.Limit, readerId, cancellationToken);
+        var data = await announcementService.GetLatestAsync(request.Limit, readerId, HttpUserContext.IsAdmin(User),
+            cancellationToken);
         return Ok(ApiResponse<GetAnnouncementsResponse>.SuccessResponse(data));
     }
 

@@ -35,7 +35,7 @@ public class AnnouncementServiceTests
                 Items = [new Announcement { Id = 2, Title = "t", Message = "m" }]
             });
 
-        var result = await CreateSut().GetLatestAsync(requested, null, CancellationToken.None);
+        var result = await CreateSut().GetLatestAsync(requested, null, false, CancellationToken.None);
 
         Assert.Equal(2, Assert.Single(result.Items).Id);
         var ordered = order!(new[] { new Announcement { Id = 1 }, new Announcement { Id = 3 } }.AsQueryable());

@@ -9,4 +9,6 @@ public sealed class AnnouncementDto
     public DateTimeOffset CreatedAt { get; set; }
     /// <summary>Whether the signed-in user has marked this announcement as read.</summary>
     public bool IsRead { get; set; }
+    /// <summary>How many users have read it. Filled for dashboard administrators only, otherwise <c>null</c>.</summary>
+    public int? ReadCount { get; set; }
 }

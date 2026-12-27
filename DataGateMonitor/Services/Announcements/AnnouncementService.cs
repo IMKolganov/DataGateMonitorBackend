@@ -15,7 +15,8 @@ public sealed class AnnouncementService(
     ICommandService<AnnouncementRead, int> readCommand
 ) : IAnnouncementService
 {
-    public async Task<GetAnnouncementsResponse> GetLatestAsync(int limit, int? userId, CancellationToken ct)
+    public async Task<GetAnnouncementsResponse> GetLatestAsync(int limit, int? userId, bool withReadCounts,
+        CancellationToken ct)
     {
         var safeLimit = limit <= 0
             ? GetAnnouncementsRequest.DefaultLimit
@@ -37,6 +38,18 @@ public sealed class AnnouncementService(
                 .ToHashSet();
             foreach (var item in items)
                 item.IsRead = read.Contains(item.Id);
+        }
+
+        if (withReadCounts && items.Count > 0)
+        {
+            var ids = items.Select(i => i.Id).ToList();
+            var counts = await readQuery.Query()
+                .Where(r => ids.Contains(r.AnnouncementId))
+                .GroupBy(r => r.AnnouncementId)
+                .Select(g => new { Id = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.Id, x => x.Count, ct);
+            foreach (var item in items)
+                item.ReadCount = counts.GetValueOrDefault(item.Id);
         }
 
         return new GetAnnouncementsResponse { Items = items };
