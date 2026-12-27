@@ -53,6 +53,8 @@ public class FreeTierEnforcementOverviewServiceTests
         ]);
         _vpnServerQueryService.Setup(x => x.GetAll(false, false, null, It.IsAny<UserVpnServerAccessOverrides?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([new VpnServer { Id = 100, ServerName = "srv-100" }]);
+        _vpnServerQueryService.Setup(x => x.GetAll(true, false, null, It.IsAny<UserVpnServerAccessOverrides?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([new VpnServer { Id = 100, ServerName = "srv-100" }]);
         _vpnServerClientQueryService.Setup(x => x.GetAllConnected(It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
         _vpnServerClientQueryService
