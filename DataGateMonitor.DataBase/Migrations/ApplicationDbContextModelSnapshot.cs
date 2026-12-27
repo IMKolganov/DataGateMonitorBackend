@@ -758,6 +758,9 @@ namespace DataGateMonitor.DataBase.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(0);
 
+                    b.Property<int?>("OwnerUserId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PemFilePath")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -772,6 +775,8 @@ namespace DataGateMonitor.DataBase.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId");
 
                     b.HasIndex("VpnServerId", "CertSerialNumber")
                         .IsUnique()
@@ -899,6 +904,9 @@ namespace DataGateMonitor.DataBase.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<int?>("OwnerUserId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("PemFilePath")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -913,6 +921,8 @@ namespace DataGateMonitor.DataBase.Migrations
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId");
 
                     b.ToTable("IssuedXrayClientLinks", "xgb_dashopnvpn");
                 });

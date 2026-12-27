@@ -76,6 +76,7 @@ public static class AuthServiceConfiguration
         });
 
         services.AddScoped<IVpnServerAccessQueryService, VpnServerAccessQueryService>();
+        services.AddScoped<DataGateMonitor.Services.Api.IssuedFiles.IIssuedFileAccessGuard, DataGateMonitor.Services.Api.IssuedFiles.IssuedFileAccessGuard>();
         services.AddScoped<IAuthorizationHandler, AdminOrOwnServerHandler>();
 
         services.AddScoped<IDeviceService, DeviceService>();

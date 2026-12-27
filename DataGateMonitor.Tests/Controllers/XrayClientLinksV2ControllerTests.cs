@@ -30,7 +30,7 @@ public class XrayClientLinksV2ControllerTests
     {
         TypeAdapterConfig.GlobalSettings.Scan(typeof(XrayClientLinkMapping).Assembly);
         _controller = new XrayClientLinksV2Controller(_service.Object, _logger.Object, _userQuotaPlan.Object,
-            _quotaAllowed.Object, _vpnAccess.Object);
+            _quotaAllowed.Object, _vpnAccess.Object, TestIssuedFileGuard.Create());
         SetUser(_controller, new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.Role, "Admin")],
             "mock")));
@@ -134,7 +134,8 @@ public class XrayClientLinksV2ControllerTests
         SetUser(_controller, new ClaimsPrincipal(new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.Role, "VpnUser"),
-                new Claim(ClaimTypes.NameIdentifier, "777")
+                new Claim(ClaimTypes.NameIdentifier, "777"),
+                new Claim("externalId", "quota-user")
             ],
             "mock")));
 
@@ -144,8 +145,8 @@ public class XrayClientLinksV2ControllerTests
             .ReturnsAsync([10]);
         _service.Setup(s => s.GetAllByExternalId("quota-user", It.IsAny<CancellationToken>()))
             .ReturnsAsync([
-                new IssuedXrayClientLink { Id = 1, VpnServerId = 10, CommonName = "allowed" },
-                new IssuedXrayClientLink { Id = 2, VpnServerId = 11, CommonName = "blocked" }
+                new IssuedXrayClientLink { OwnerUserId = 777, Id = 1, VpnServerId = 10, CommonName = "allowed" },
+                new IssuedXrayClientLink { OwnerUserId = 777, Id = 2, VpnServerId = 11, CommonName = "blocked" }
             ]);
 
         var result = await _controller.ListByExternalId(

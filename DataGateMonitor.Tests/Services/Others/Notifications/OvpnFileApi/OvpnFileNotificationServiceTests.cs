@@ -1,4 +1,7 @@
+using System.Security.Claims;
 using FluentAssertions;
+using Microsoft.AspNetCore.Http;
+using DataGateMonitor.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Moq;
@@ -113,5 +116,53 @@ public class OvpnFileNotificationServiceTests
 
         channels.Should().BeEquivalentTo("web", "telegram");
         request!.PreferenceKind.Should().Be(ApplicationNotificationKind.XrayProfileRead);
+    }
+
+    private OvpnFileNotificationService WithSignedInUser(params Claim[] claims) =>
+        new(_notifications.Object, _db, new HttpContextAccessor
+        {
+            HttpContext = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity(claims, "mock")) }
+        });
+
+    private NotifyAdminsRequest CaptureAdminRequest()
+    {
+        var captured = new NotifyAdminsRequest();
+        _notifications
+            .Setup(s => s.NotifyAdmins(It.IsAny<NotifyAdminsRequest>(), It.IsAny<IEnumerable<string>?>(), It.IsAny<CancellationToken>()))
+            .Callback<NotifyAdminsRequest, IEnumerable<string>?, CancellationToken>((req, _, _) =>
+            {
+                captured.ActorUserId = req.ActorUserId;
+                captured.Message = req.Message;
+            })
+            .ReturnsAsync(1);
+        return captured;
+    }
+
+    [Fact]
+    public async Task NotifyIssued_BySignedInAdmin_RecordsActorAndNames_BothAdminAndTargetUser()
+    {
+        _db.Users.Add(new User { Id = 1, DisplayName = "Alice Admin" });
+        _db.Users.Add(new User { Id = 2, DisplayName = "Bob Target" });
+        _db.UserIdentityLinks.Add(new UserIdentityLink { UserId = 2, ExternalId = "tg-2", Provider = "telegram" });
+        await _db.SaveChangesAsync();
+        var captured = CaptureAdminRequest();
+
+        await WithSignedInUser(new Claim(ClaimTypes.NameIdentifier, "1"), new Claim(ClaimTypes.Role, "Admin"))
+            .NotifyIssued(9, 1, "a.ovpn", "tg-2", CancellationToken.None);
+
+        captured.ActorUserId.Should().Be(1);
+        captured.Message.Should().Contain("DisplayName=Bob Target").And.Contain("IssuedBy=Alice Admin");
+    }
+
+    [Fact]
+    public async Task NotifyIssued_ByServiceToken_HasNoActor()
+    {
+        var captured = CaptureAdminRequest();
+
+        await WithSignedInUser(new Claim(ClaimTypes.Name, "bot"), new Claim(ClaimTypes.Role, "App"))
+            .NotifyIssued(9, 1, "a.ovpn", "tg-2", CancellationToken.None);
+
+        captured.ActorUserId.Should().BeNull();
+        captured.Message.Should().NotContain("IssuedBy");
     }
 }

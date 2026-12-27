@@ -63,9 +63,9 @@ public class PublishedAndroidXrayClientLinkWireCompatTests
         var vpnAccess = new Mock<IVpnServerAccessQueryService>();
 
         _v1 = new XrayClientLinksController(_service.Object, loggerV1.Object, userQuota.Object,
-            quotaAllowed.Object, vpnAccess.Object);
+            quotaAllowed.Object, vpnAccess.Object, TestIssuedFileGuard.Create());
         _v2 = new XrayClientLinksV2Controller(_service.Object, loggerV2.Object, userQuota.Object,
-            quotaAllowed.Object, vpnAccess.Object);
+            quotaAllowed.Object, vpnAccess.Object, TestIssuedFileGuard.Create());
 
         SetAdmin(_v1);
         SetAdmin(_v2);

@@ -3,12 +3,15 @@ using System.ComponentModel.DataAnnotations;
 namespace DataGateMonitor.Models;
 
 /// <summary>Xray (VLESS) client link record issued via DataGateXRayManager; separate from <see cref="IssuedOvpnFile"/>.</summary>
-public class IssuedXrayClientLink : BaseEntity<int>
+public class IssuedXrayClientLink : BaseEntity<int>, IOwnedIssuedFile
 {
     [Required]
     public int VpnServerId { get; set; }
 
     public string ExternalId { get; set; } = string.Empty;
+
+    /// <summary>User the link was issued for. Null for legacy rows.</summary>
+    public int? OwnerUserId { get; set; }
 
     [Required]
     public string CommonName { get; set; } = null!;
