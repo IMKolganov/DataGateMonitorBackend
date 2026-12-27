@@ -15,7 +15,7 @@ internal static class TestAudience
         var mock = new Mock<IVpnServerAudienceService>();
         mock.Setup(x => x.GetAsync(It.IsAny<System.Security.Claims.ClaimsPrincipal>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((System.Security.Claims.ClaimsPrincipal user, CancellationToken _) =>
-                user.IsInRole("Admin") ? VpnServerAudience.Admin : restricted);
+                user?.IsInRole("Admin") == true ? VpnServerAudience.Admin : restricted);
         mock.Setup(x => x.GetForNonAdminAsync(It.IsAny<CancellationToken>())).ReturnsAsync(restricted);
         return mock.Object;
     }
