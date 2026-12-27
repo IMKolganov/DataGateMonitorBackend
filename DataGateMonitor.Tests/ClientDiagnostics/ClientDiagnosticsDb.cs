@@ -18,8 +18,8 @@ internal static class ClientDiagnosticsDb
 {
     public const string Schema = "xgb_dashopnvpn";
     public const string AdminEnv = "DATAGATE_TEST_PG_ADMIN_CONNECTION";
-    public const string PreviousMigration = "20261223215525_AddXrayNodeConfigToVpnServer";
-    public const string ThisMigration = "20261227142410_AddClientDiagnostics";
+    public const string PreviousMigration = "20261227145437_AddDeviceInstalledApps";
+    public const string ThisMigration = "20261227163752_AddClientDiagnostics";
 
     public static IConfiguration Config() => new ConfigurationBuilder()
         .AddInMemoryCollection(new Dictionary<string, string?> { ["DataBaseSettings:DefaultSchema"] = Schema }).Build();
