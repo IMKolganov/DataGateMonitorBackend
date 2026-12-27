@@ -80,6 +80,7 @@ public static class AuthServiceConfiguration
 
         services.AddScoped<IDeviceService, DeviceService>();
         services.AddScoped<IInstalledAppsService, InstalledAppsService>();
+        services.AddScoped<IRecommendedBypassAppsService, RecommendedBypassAppsService>();
 
         services.AddControllers(options =>
             {
