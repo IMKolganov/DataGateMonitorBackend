@@ -44,6 +44,8 @@ public class EndpointAuthorizationInventoryTests
         "ClientDiagnosticsController.Policy",
         // Node → backend local issuance events: authenticated by the node's ECDSA signature, not a user JWT.
         "VpnNodeLocalIssuanceController.PostLocalIssuanceEvent",
+        // Node self-announce: rate limited, and only creates a discovery row an admin must approve.
+        "VpnServersController.Discover",
     };
 
     [Fact]
@@ -127,7 +129,7 @@ public class EndpointAuthorizationInventoryTests
     [InlineData(typeof(PerformanceController), "Admin")]
     [InlineData(typeof(ClientDiagnosticsAdminController), "Admin")]
     [InlineData(typeof(OpenVpnFilesController), "Admin,VpnUser,App")]
-    [InlineData(typeof(ApplicationsController), "Admin,App")]
+    [InlineData(typeof(ApplicationsController), "Admin")]
     [InlineData(typeof(OpenVpnFileOriginsController), "Admin,VpnUser,App")]
     public void ProtectedControllers_DeclareExpectedRoles(Type controllerType, string expectedRoles)
     {

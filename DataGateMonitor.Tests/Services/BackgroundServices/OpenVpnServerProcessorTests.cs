@@ -37,6 +37,7 @@ public class OpenVpnServerProcessorTests
         services.AddSingleton(serverCmd.Object);
         services.AddSingleton(conflog.Object);
         services.AddSingleton(presence.Object);
+        services.AddSingleton(Mock.Of<DataGateMonitor.Services.VpnManagerReleases.IVpnServerManagerVersionPersister>());
         var sp = services.BuildServiceProvider();
 
         return (new OpenVpnServerProcessor(NullLogger<OpenVpnServerProcessor>.Instance, sp), vpnService, serverCmd);

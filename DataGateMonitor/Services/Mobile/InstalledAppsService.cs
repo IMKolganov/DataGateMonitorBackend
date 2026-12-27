@@ -15,6 +15,7 @@ public sealed class InstalledAppsService(
     {
         var installationId = request.InstallationId.Trim();
         var incoming = request.Apps
+            .Where(a => !string.IsNullOrWhiteSpace(a?.PackageName))
             .GroupBy(a => a.PackageName.Trim(), StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
 
