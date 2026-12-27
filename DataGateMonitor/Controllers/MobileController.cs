@@ -13,7 +13,8 @@ namespace DataGateMonitor.Controllers;
 [ApiController]
 [Authorize]
 public class MobileController(IDeviceService deviceService, IInstalledAppsService installedAppsService,
-    IRecommendedBypassAppsService recommendedBypassAppsService)
+    IRecommendedBypassAppsService recommendedBypassAppsService,
+    IInstalledAppsReportService installedAppsReportService)
     : BaseController
 {
     [HttpPost("add-android-installation-id")]
@@ -44,6 +45,28 @@ public class MobileController(IDeviceService deviceService, IInstalledAppsServic
         var result = await installedAppsService.ReplaceAsync(request, userId, ct);
 
         return Ok(ApiResponse<PutInstalledAppsResponse>.SuccessResponse(result));
+    }
+
+    [HttpGet("installed-apps")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<InstalledAppsPageResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<InstalledAppsPageResponse>>> GetInstalledApps(
+        [FromQuery] GetInstalledAppsRequest request,
+        CancellationToken ct)
+    {
+        var result = await installedAppsReportService.GetAppsAsync(request, ct);
+        return Ok(ApiResponse<InstalledAppsPageResponse>.SuccessResponse(result));
+    }
+
+    [HttpGet("installed-apps/summary")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(typeof(ApiResponse<InstalledAppsSummaryResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<InstalledAppsSummaryResponse>>> GetInstalledAppsSummary(
+        [FromQuery] GetInstalledAppsRequest request,
+        CancellationToken ct)
+    {
+        var result = await installedAppsReportService.GetSummaryAsync(request, ct);
+        return Ok(ApiResponse<InstalledAppsSummaryResponse>.SuccessResponse(result));
     }
 
     [HttpGet("recommended-bypass-apps")]
