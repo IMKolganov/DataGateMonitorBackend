@@ -6,9 +6,6 @@ public interface IAdminIdleTimeoutProvider
 {
     /// <summary>Effective idle timeout minutes (Settings DB, then Jwt:AdminIdleTimeoutMinutes, then 15).</summary>
     Task<int> GetMinutesAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>Synchronous resolve for idle tracker (Settings via scoped service, config fallback).</summary>
-    int GetMinutes();
 }
 
 public sealed class AdminIdleTimeoutProvider(
@@ -35,18 +32,6 @@ public sealed class AdminIdleTimeoutProvider(
         }
 
         return Clamp(ReadFromConfig(configuration));
-    }
-
-    public int GetMinutes()
-    {
-        try
-        {
-            return GetMinutesAsync(CancellationToken.None).GetAwaiter().GetResult();
-        }
-        catch
-        {
-            return Clamp(ReadFromConfig(configuration));
-        }
     }
 
     public static int Clamp(int minutes)

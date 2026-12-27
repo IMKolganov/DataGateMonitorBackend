@@ -1,4 +1,5 @@
-﻿using FluentAssertions;
+using Microsoft.AspNetCore.Http;
+using FluentAssertions;
 using Mapster;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
@@ -258,5 +259,21 @@ public class TelegramBotUserControllerTests
         _telegramUserServiceMock.Verify(
             s => s.UnsetAdminAsync(123, It.IsAny<CancellationToken>()),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task GetProfilePhotoFile_SetsPrivateCacheHeadersAndStableETag()
+    {
+        _profilePhotoServiceMock
+            .Setup(s => s.GetImageByTelegramIdAsync(5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((new byte[] { 1, 2, 3 }, "image/jpeg"));
+        _controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+
+        var first = Assert.IsType<FileContentResult>(await _controller.GetProfilePhotoFile(5, CancellationToken.None));
+        var second = Assert.IsType<FileContentResult>(await _controller.GetProfilePhotoFile(5, CancellationToken.None));
+
+        Assert.Equal("private, max-age=3600", _controller.Response.Headers.CacheControl.ToString());
+        Assert.NotNull(first.EntityTag);
+        Assert.Equal(first.EntityTag, second.EntityTag);
     }
 }
