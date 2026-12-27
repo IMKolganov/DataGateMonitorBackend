@@ -1,10 +1,13 @@
-﻿using DataGateMonitor.DataBase.Services.Command.Interfaces;
+﻿using System.Security.Claims;
+using DataGateMonitor.DataBase.Services.Command.Interfaces;
 using DataGateMonitor.DataBase.Services.Query.IssuedOvpnFileTable;
 using DataGateMonitor.DataBase.Services.Query.IssuedOvpnFileTokenTable;
 using DataGateMonitor.DataBase.Services.Query.UserIdentityLinkTable;
 using DataGateMonitor.DataBase.Services.Query.VpnServerOvpnFileConfigTable;
 using DataGateMonitor.DataBase.Services.Query.VpnServerTable;
+using DataGateMonitor.Middlewares;
 using DataGateMonitor.Models;
+using DataGateMonitor.SharedModels.ClientIdentity;
 using DataGateMonitor.Services.Api.Auth.Users;
 using DataGateMonitor.Services.DataGateOpenVpnManager.Interfaces;
 using DataGateMonitor.Services.Others.Notifications.OvpnFileApi;
@@ -32,7 +35,8 @@ public class OvpnFileApiService(
     ICommandService<IssuedOvpnFile, int> issuedOvpnFileCommandService,
     ICommandService<IssuedOvpnFileToken, int> issuedOvpnFileTokenCommandService,
     IVpnServerQueryService openVpnServerQueryService,
-    IOvpnFileNotificationService ovpnFileNotificationService) : IOvpnFileApiService
+    IOvpnFileNotificationService ovpnFileNotificationService,
+    IHttpContextAccessor httpContextAccessor) : IOvpnFileApiService
 {
     private const int DefaultTokenExpireDays = 1;
     private const int OvpnDownloadMaxAttempts = 5;
@@ -192,7 +196,7 @@ public class OvpnFileApiService(
                 $"CommonName='{request.CommonName}', VpnServerId={request.VpnServerId}.");
         }
 
-        var ovpnFileConfig = await GetVpnServerOvpnFileConfig(request.VpnServerId, ct);
+        var ovpnFileConfig = await GetVpnServerOvpnFileConfig(request.VpnServerId, request.ExternalId, ct);
 
         var generateOvpnFileRequest = request.Adapt<GenerateOvpnFileRequest>();
         generateOvpnFileRequest.FriendlyΝame = await MakeFriendlyName(
@@ -456,23 +460,52 @@ public class OvpnFileApiService(
     }
 
     private async Task<VpnServerOvpnFileConfig> GetVpnServerOvpnFileConfig(int vpnServerId, 
-        CancellationToken ct)
+        string targetExternalId, CancellationToken ct)
     {
-        await RequireOpenVpnServerAsync(vpnServerId, ct);
+        await RequireOpenVpnServerAsync(vpnServerId, ct, targetExternalId);
 
         return await openVpnServerOvpnFileConfigQueryService.GetByVpnServerIdId(vpnServerId, ct) 
                ?? throw new InvalidOperationException("OpenVPN File Server Config not found");
     }
 
-    private async Task RequireOpenVpnServerAsync(int vpnServerId, CancellationToken ct)
+    private async Task RequireOpenVpnServerAsync(int vpnServerId, CancellationToken ct,
+        string? targetExternalId = null)
     {
         var server = await openVpnServerQueryService.GetById(vpnServerId, ct)
             ?? throw new InvalidOperationException($"VPN server {vpnServerId} not found.");
         if (server.ServerType != VpnServerType.OpenVpn)
             throw new InvalidOperationException(
                 "This operation is only supported for OpenVPN servers. " +
-                $"Server '{server.ServerName}' (id {vpnServerId}) has type {server.ServerType}.");
+                $"Server '{server.ServerName}' (id {vpnServerId}) has type {server.ServerType}. " +
+                DescribeCaller(targetExternalId));
     }
+
+    /// <summary>Who sent a rejected request, so the log and alert line is enough to find them.</summary>
+    private string DescribeCaller(string? targetExternalId)
+    {
+        var context = httpContextAccessor.HttpContext;
+        if (context is null)
+            return "Caller: background job.";
+
+        var client = context.Items[ClientIdentityMiddleware.HttpContextItemKey] as ClientInfo;
+        var parts = new (string Name, string? Value)[]
+        {
+            ("userId", context.User.FindFirstValue(ClaimTypes.NameIdentifier)),
+            ("externalId", context.User.FindFirstValue("externalId")),
+            ("app", context.User.IsInRole("App") ? context.User.FindFirstValue(ClaimTypes.Name) : null),
+            ("targetExternalId", targetExternalId),
+            ("client", client is null ? null : $"{client.Name} {client.Version}"),
+            ("userAgent", context.Request.Headers.UserAgent.ToString()),
+        };
+
+        return "Caller: " + string.Join(", ", parts
+            .Where(p => !string.IsNullOrWhiteSpace(p.Value))
+            .Select(p => $"{p.Name}={ForLog(p.Value!)}")) + ".";
+    }
+
+    /// <summary>Request values are untrusted: keep them on one line and short.</summary>
+    private static string ForLog(string value) =>
+        new(value.Take(200).Select(c => char.IsControl(c) ? ' ' : c).ToArray());
     
     private async Task<string> MakeFriendlyName(int vpnServerId, string commonName, CancellationToken ct)
     {
