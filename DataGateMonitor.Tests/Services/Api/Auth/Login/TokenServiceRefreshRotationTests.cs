@@ -77,9 +77,9 @@ public class TokenServiceRefreshRotationTests
             .ReturnsAsync(new List<UserIdentityLink>());
 
         var idleTracker = new Mock<IAdminIdleSessionTracker>();
-        idleTracker.Setup(t => t.IsExpired(It.IsAny<int>())).Returns(false);
+        idleTracker.Setup(t => t.IsExpiredAsync(It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
         var idleTimeout = new Mock<IAdminIdleTimeoutProvider>();
-        idleTimeout.Setup(p => p.GetMinutes()).Returns(15);
+        idleTimeout.Setup(p => p.GetMinutesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(15);
         idleTimeout.Setup(p => p.GetMinutesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(15);
 
         var sut = new TokenService(
@@ -297,7 +297,7 @@ public class TokenServiceRefreshRotationTests
     {
         var user = new User { Id = 14, DisplayName = "Admin", IsBlocked = false };
         var bundle = CreateBundle(user, SystemRoles.AdminName);
-        bundle.IdleTracker.Setup(t => t.IsExpired(user.Id)).Returns(true);
+        bundle.IdleTracker.Setup(t => t.IsExpiredAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(true);
         bundle.RefreshQuery
             .Setup(q => q.GetByTokenHash(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(ActiveToken(user.Id));

@@ -11,6 +11,7 @@ public sealed class OpenVpnProxyTrafficFlowSupportChecker(
     ILogger<OpenVpnProxyTrafficFlowSupportChecker> logger) : IOpenVpnProxyTrafficFlowSupportChecker
 {
     public const string MinMicroserviceVersion = "1.2.5.54";
+    public const string MinXrayMicroserviceVersion = "1.1.2.36";
 
     private static readonly TimeSpan SupportedCacheTtl = TimeSpan.FromMinutes(30);
     private static readonly TimeSpan UnsupportedCacheTtl = TimeSpan.FromMinutes(15);
@@ -49,8 +50,10 @@ public sealed class OpenVpnProxyTrafficFlowSupportChecker(
         {
             using var scope = scopeFactory.CreateScope();
             var infoService = scope.ServiceProvider.GetRequiredService<IMicroserviceInfoService>();
-            var info = await infoService.GetInfoByUrlAsync(apiUrl, VpnServerType.OpenVpn, cancellationToken);
-            var version = info?.OpenVpn?.Version?.Trim();
+            var isXray = server.ServerType == VpnServerType.Xray;
+            var minVersion = isXray ? MinXrayMicroserviceVersion : MinMicroserviceVersion;
+            var info = await infoService.GetInfoByUrlAsync(apiUrl, server.ServerType, cancellationToken);
+            var version = (isXray ? info?.Xray?.Version : info?.OpenVpn?.Version)?.Trim();
 
             if (string.IsNullOrWhiteSpace(version))
             {
@@ -60,13 +63,13 @@ public sealed class OpenVpnProxyTrafficFlowSupportChecker(
                 return false;
             }
 
-            if (!DotVersionComparer.IsAtLeast(version, MinMicroserviceVersion))
+            if (!DotVersionComparer.IsAtLeast(version, minVersion))
             {
                 logger.LogDebug(
                     "Proxy traffic flow skipped for server {ServerId}: microservice {Version} < {MinVersion}",
                     server.Id,
                     version,
-                    MinMicroserviceVersion);
+                    minVersion);
                 return false;
             }
 

@@ -126,7 +126,7 @@ public sealed class TokenService(
         var roleOnRefresh = await userRoleService.GetUserRoleNameAsync(user.Id, ct);
         if (AdminIdleSessionTracker.IsAdminRole(roleOnRefresh))
         {
-            if (adminIdleSessionTracker.IsExpired(user.Id))
+            if (await adminIdleSessionTracker.IsExpiredAsync(user.Id, ct))
                 throw new UnauthorizedAccessException("Administrator session expired due to inactivity.");
         }
 
