@@ -1,3 +1,4 @@
+using DataGateMonitor.Services.ClientApps;
 using DataGateMonitor.DataBase.Services.Command;
 using DataGateMonitor.DataBase.Services.Command.Interfaces;
 using DataGateMonitor.DataBase.Services.Command.VpnServerClientTable;
@@ -66,6 +67,7 @@ public static class QueryCommandConfiguration
         services.AddScoped<IVpnServerClientOverviewQuery, VpnServerClientOverviewQuery>();
         services.AddScoped<IVpnServerClientQueryService, VpnServerClientQueryService>();
         services.AddScoped<IVpnServerEventLogQueryService, VpnServerEventLogQueryService>();
+        services.AddScoped<IClientRowEnrichmentService, ClientRowEnrichmentService>();
         services.AddScoped<IVpnDnsQueryLogQueryService, VpnDnsQueryLogQueryService>();
         services.AddScoped<IVpnServerPiHoleConfigQueryService, VpnServerPiHoleConfigQueryService>();
         services.AddScoped<IVpnServerOvpnFileConfigQueryService, VpnServerOvpnFileConfigQueryService>();

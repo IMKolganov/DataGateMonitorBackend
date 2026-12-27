@@ -47,6 +47,10 @@ public sealed class OpenVpnOverviewTotalsQuery(
         if (vpnServerId.HasValue)
             sessionsQ = sessionsQ.Where(x => x.VpnServerId == vpnServerId.Value);
 
+        var excluded = StatisticsExclusion.ServerIds(uow, vpnServerId);
+        if (excluded.Count > 0)
+            sessionsQ = sessionsQ.Where(x => !excluded.Contains(x.VpnServerId));
+
         if (!string.IsNullOrWhiteSpace(externalId))
             sessionsQ = sessionsQ.Where(x => x.ExternalId == externalId!);
 

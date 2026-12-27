@@ -3,6 +3,7 @@ using DataGateMonitor.DataBase.Services.Query.UserIdentityLinkTable;
 using DataGateMonitor.DataBase.Services.Query.UserQuotaPlanTable;
 using DataGateMonitor.DataBase.Services.Query.UserTable;
 using DataGateMonitor.DataBase.Services.Query.UserVpnServerAccessRuleTable;
+using DataGateMonitor.DataBase.Services.Query.VpnServerTable;
 using DataGateMonitor.SharedModels.Enums;
 
 namespace DataGateMonitor.Services.VpnAccess;
@@ -22,7 +23,8 @@ public sealed class VpnServerQuotaPlanAccessGuard(
     IUserQuotaPlanQueryService userQuotaPlanQueryService,
     IQuotaPlanAllowedServerQueryService quotaPlanAllowedServerQueryService,
     IUserVpnServerAccessRuleQueryService userVpnServerAccessRuleQueryService,
-    IUserQueryService userQueryService) : IVpnServerQuotaPlanAccessGuard
+    IUserQueryService userQueryService,
+    IVpnServerQueryService vpnServerQueryService) : IVpnServerQuotaPlanAccessGuard
 {
     public async Task EnsureTargetUserMayUseServerAsync(string? externalId, int vpnServerId, CancellationToken ct)
     {
@@ -37,6 +39,9 @@ public sealed class VpnServerQuotaPlanAccessGuard(
         var user = await userQueryService.GetById(link.UserId, ct);
         if (user is { IsAdmin: true })
             return;
+
+        if (await vpnServerQueryService.GetById(vpnServerId, ct) is { IsAdminOnly: true })
+            throw new InvalidOperationException(VpnServerAccessErrorKeys.NotAllowedByQuotaPlan);
 
         var rule = await userVpnServerAccessRuleQueryService.GetByUserIdAndServerId(link.UserId, vpnServerId, ct);
         if (rule is not null)

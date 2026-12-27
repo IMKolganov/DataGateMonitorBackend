@@ -22,5 +22,16 @@ public interface IVpnServerEventLogQueryService
         IReadOnlyList<string>? commonNames,
         CancellationToken ct);
 
+    /// <summary>Latest connect event carrying a client version, one per server/common-name pair.</summary>
+    Task<List<VpnServerEventLog>> GetLatestClientVersionEventsAsync(
+        IReadOnlyCollection<(int VpnServerId, string CommonName)> pairs,
+        DateTimeOffset? until,
+        CancellationToken ct);
+
+    /// <summary>Distinct <c>IV_VER</c> / <c>IV_GUI_VER</c> combinations on connect events since the given time.</summary>
+    Task<List<(string? IvVer, string? IvGuiVer)>> GetClientVersionStringsSinceAsync(
+        DateTimeOffset since,
+        CancellationToken ct);
+
     Task<IPagedResult<VpnServerEventLog>> GetPage(int page, int pageSize, CancellationToken ct);
 }

@@ -227,6 +227,7 @@ public static class ServiceConfiguration
         services.AddScoped<ICertApiClient, CertApiClient>();
         services.AddScoped<IOvpnFileApiClient, OvpnFileApiClient>();
         services.AddScoped<IVpnServerQuotaPlanAccessGuard, VpnServerQuotaPlanAccessGuard>();
+        services.AddScoped<IVpnServerAudienceService, VpnServerAudienceService>();
         services.AddScoped<IOvpnFileApiService, OvpnFileApiService>();
         services.AddScoped<IXrayClientLinkMicroserviceClient, XrayClientLinkMicroserviceClient>();
         services.AddScoped<IXrayClientLinkService, XrayClientLinkService>();

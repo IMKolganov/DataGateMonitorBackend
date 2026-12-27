@@ -531,7 +531,7 @@ public class OvpnFileApiServiceTests
             userQuotaPlanQuery.Object,
             quotaPlanAllowedServerQuery.Object,
             new Mock<IUserVpnServerAccessRuleQueryService>(MockBehavior.Loose).Object,
-            userQuery.Object);
+            userQuery.Object, Mock.Of<DataGateMonitor.DataBase.Services.Query.VpnServerTable.IVpnServerQueryService>());
 
         return new OvpnFileApiService(
             ovpnClient.Object,

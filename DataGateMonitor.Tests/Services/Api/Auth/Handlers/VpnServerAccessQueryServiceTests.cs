@@ -18,6 +18,7 @@ public class VpnServerAccessQueryServiceTests
     private readonly Mock<IUserQuotaPlanQueryService> _quotaQuery = new();
     private readonly Mock<IQuotaPlanAllowedServerQueryService> _allowedQuery = new();
     private readonly Mock<IUserVpnServerAccessRuleQueryService> _ruleQuery = new();
+    private readonly Mock<DataGateMonitor.DataBase.Services.Query.VpnServerTable.IVpnServerQueryService> _serverQuery = new();
 
     public VpnServerAccessQueryServiceTests()
     {
@@ -27,7 +28,16 @@ public class VpnServerAccessQueryServiceTests
     }
 
     private VpnServerAccessQueryService CreateSut() =>
-        new(_quotaQuery.Object, _allowedQuery.Object, _ruleQuery.Object);
+        new(_quotaQuery.Object, _allowedQuery.Object, _ruleQuery.Object, _serverQuery.Object);
+
+    [Fact]
+    public async Task UserHasAccessAsync_When_ServerIsAdminOnly_Returns_False_EvenWithoutQuotaPlan()
+    {
+        _serverQuery.Setup(q => q.GetById(10, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DataGateMonitor.Models.VpnServer { Id = 10, IsAdminOnly = true });
+
+        Assert.False(await CreateSut().UserHasAccessAsync(1, 10, CancellationToken.None));
+    }
 
     [Fact]
     public async Task UserHasAccessAsync_When_UserHasQuotaPlan_And_ServerAllowed_Returns_True()

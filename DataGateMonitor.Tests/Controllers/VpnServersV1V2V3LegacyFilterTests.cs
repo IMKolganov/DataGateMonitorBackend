@@ -147,7 +147,8 @@ public class VpnServersV1V2V3LegacyFilterTests
             Mock.Of<IVpnServerPostSetupService>(),
             Mock.Of<IConnectedClientsCounterStore>(),
             _ovpnConfigQuery.Object,
-            new NoOpVpnManagerUpdateStatusEnricher())
+            new NoOpVpnManagerUpdateStatusEnricher(),
+            DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted())
         {
             ControllerContext = Context(user)
         };
@@ -164,7 +165,8 @@ public class VpnServersV1V2V3LegacyFilterTests
             NewCache(),
             _statusCacheGeneration.Object,
             Mock.Of<IConnectedClientsCounterStore>(),
-            new NoOpVpnManagerUpdateStatusEnricher())
+            new NoOpVpnManagerUpdateStatusEnricher(),
+            DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted())
         {
             ControllerContext = Context(user)
         };
@@ -183,7 +185,8 @@ public class VpnServersV1V2V3LegacyFilterTests
             NewCache(),
             _statusCacheGeneration.Object,
             Mock.Of<IConnectedClientsCounterStore>(),
-            new NoOpVpnManagerUpdateStatusEnricher())
+            new NoOpVpnManagerUpdateStatusEnricher(),
+            DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted())
         {
             ControllerContext = Context(user)
         };
