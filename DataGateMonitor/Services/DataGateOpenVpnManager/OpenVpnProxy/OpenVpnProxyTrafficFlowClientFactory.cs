@@ -17,10 +17,10 @@ public sealed class OpenVpnProxyTrafficFlowClientFactory(IServiceProvider rootPr
 
     public IOpenVpnProxyTrafficFlowClient Create(VpnServer server)
     {
-        if (server.ServerType != VpnServerType.OpenVpn)
+        if (server.ServerType is not (VpnServerType.OpenVpn or VpnServerType.Xray))
         {
             throw new InvalidOperationException(
-                $"Proxy traffic flow client is only for OpenVPN servers (server {server.Id} is {server.ServerType}).");
+                $"Proxy traffic flow client is only for OpenVPN and Xray servers (server {server.Id} is {server.ServerType}).");
         }
 
         var normalizedUrl = VpnServerApiUrlNormalizer.Normalize(server.ApiUrl);
