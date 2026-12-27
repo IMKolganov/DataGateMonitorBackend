@@ -4,15 +4,18 @@ using DataGateMonitor.Models;
 using DataGateMonitor.SharedModels.DataGateMonitor.Announcements.Requests;
 using DataGateMonitor.SharedModels.DataGateMonitor.Announcements.Responses;
 using DataGateMonitor.SharedModels.DataGateMonitor.Announcements.Responses.Dto;
+using Microsoft.EntityFrameworkCore;
 
 namespace DataGateMonitor.Services.Announcements;
 
 public sealed class AnnouncementService(
     IQueryService<Announcement, int> query,
-    ICommandService<Announcement, int> command
+    ICommandService<Announcement, int> command,
+    IQueryService<AnnouncementRead, int> readQuery,
+    ICommandService<AnnouncementRead, int> readCommand
 ) : IAnnouncementService
 {
-    public async Task<GetAnnouncementsResponse> GetLatestAsync(int limit, CancellationToken ct)
+    public async Task<GetAnnouncementsResponse> GetLatestAsync(int limit, int? userId, CancellationToken ct)
     {
         var safeLimit = limit <= 0
             ? GetAnnouncementsRequest.DefaultLimit
@@ -24,7 +27,60 @@ public sealed class AnnouncementService(
             orderBy: q => q.OrderByDescending(a => a.Id),
             ct: ct);
 
-        return new GetAnnouncementsResponse { Items = page.Items.Select(ToDto).ToList() };
+        var items = page.Items.Select(ToDto).ToList();
+
+        if (userId is { } reader && items.Count > 0)
+        {
+            var ids = items.Select(i => i.Id).ToList();
+            var read = (await readQuery.Where(r => r.UserId == reader && ids.Contains(r.AnnouncementId), ct: ct))
+                .Select(r => r.AnnouncementId)
+                .ToHashSet();
+            foreach (var item in items)
+                item.IsRead = read.Contains(item.Id);
+        }
+
+        return new GetAnnouncementsResponse { Items = items };
+    }
+
+    public async Task MarkReadAsync(int userId, IReadOnlyCollection<int> ids, CancellationToken ct)
+    {
+        var requested = ids.Distinct().ToList();
+        if (requested.Count == 0)
+            return;
+
+        for (var attempt = 1; ; attempt++)
+        {
+            var existing = (await query.Where(a => requested.Contains(a.Id), ct: ct)).Select(a => a.Id).ToList();
+            var alreadyRead = (await readQuery.Where(r => r.UserId == userId && existing.Contains(r.AnnouncementId),
+                    ct: ct))
+                .Select(r => r.AnnouncementId)
+                .ToHashSet();
+
+            var now = DateTimeOffset.UtcNow;
+            var added = existing.Where(id => !alreadyRead.Contains(id))
+                .Select(id => new AnnouncementRead
+                {
+                    UserId = userId,
+                    AnnouncementId = id,
+                    ReadAt = now,
+                    CreateDate = now,
+                    LastUpdate = now
+                })
+                .ToList();
+
+            try
+            {
+                await readCommand.AddRange(added, saveChanges: true, ct);
+                return;
+            }
+            catch (DbUpdateException) when (attempt == 1)
+            {
+                // Another device of the same user got there first (or an announcement was just withdrawn):
+                // drop the pending rows and insert only what is still missing.
+                foreach (var row in added)
+                    await readCommand.Delete(row, saveChanges: false, ct);
+            }
+        }
     }
 
     public async Task<AnnouncementDto> CreateAsync(CreateAnnouncementRequest request, int? createdByUserId,

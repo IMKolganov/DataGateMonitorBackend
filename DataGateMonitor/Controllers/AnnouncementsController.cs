@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using DataGateMonitor.Services.Announcements;
+using DataGateMonitor.Services.Api;
 using DataGateMonitor.SharedModels.DataGateMonitor.Announcements.Requests;
 using DataGateMonitor.SharedModels.DataGateMonitor.Announcements.Responses;
 using DataGateMonitor.SharedModels.DataGateMonitor.Announcements.Responses.Dto;
@@ -20,8 +21,27 @@ public class AnnouncementsController(IAnnouncementService announcementService) :
         [FromQuery] GetAnnouncementsRequest request,
         CancellationToken cancellationToken)
     {
-        var data = await announcementService.GetLatestAsync(request.Limit, cancellationToken);
+        int? readerId = HttpUserContext.TryGetUserId(User, out var userId) ? userId : null;
+        var data = await announcementService.GetLatestAsync(request.Limit, readerId, cancellationToken);
         return Ok(ApiResponse<GetAnnouncementsResponse>.SuccessResponse(data));
+    }
+
+    /// <summary>Marks announcements as read for the signed-in user. Safe to repeat; unknown ids are ignored.</summary>
+    [HttpPost("read")]
+    public async Task<ActionResult<ApiResponse<bool>>> MarkRead(
+        [FromBody] MarkAnnouncementsReadRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!HttpUserContext.TryGetUserId(User, out var userId))
+            return StatusCode(StatusCodes.Status403Forbidden,
+                ApiResponse<bool>.ErrorResponse("Read marks require a user token."));
+
+        if (request.Ids.Count > MarkAnnouncementsReadRequest.MaxIds)
+            return BadRequest(ApiResponse<bool>.ErrorResponse(
+                $"At most {MarkAnnouncementsReadRequest.MaxIds} ids per request."));
+
+        await announcementService.MarkReadAsync(userId, request.Ids, cancellationToken);
+        return Ok(ApiResponse<bool>.SuccessResponse(true));
     }
 
     /// <summary>Publishes an announcement to all users.</summary>
