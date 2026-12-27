@@ -94,13 +94,13 @@ public class OpenVpnProxyTrafficFlowClientFactoryTests
     }
 
     [Fact]
-    public void Create_Throws_ForNonOpenVpnServer()
+    public void Create_AcceptsXrayServer()
     {
         var (sp, _) = CreateServices();
         var factory = sp.GetRequiredService<OpenVpnProxyTrafficFlowClientFactory>();
         var server = OpenVpnHubTestHelpers.OpenVpnServer();
         server.ServerType = VpnServerType.Xray;
 
-        Assert.Throws<InvalidOperationException>(() => factory.Create(server));
+        Assert.NotNull(factory.Create(server));
     }
 }

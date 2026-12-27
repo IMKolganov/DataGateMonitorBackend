@@ -22,7 +22,7 @@ public sealed class OpenVpnProxyTrafficFlowBackgroundService(
                 var openVpnOverviewQuery = scope.ServiceProvider.GetRequiredService<IVpnServerQueryService>();
                 var servers = await openVpnOverviewQuery.GetAll(ct: cancellationToken);
                 servers = servers
-                    .Where(x => !x.IsDisable && x.ServerType == VpnServerType.OpenVpn)
+                    .Where(x => !x.IsDisable && x.ServerType is VpnServerType.OpenVpn or VpnServerType.Xray)
                     .ToList();
 
                 foreach (var server in servers)
