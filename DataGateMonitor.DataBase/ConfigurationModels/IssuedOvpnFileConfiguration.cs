@@ -58,6 +58,8 @@ public class IssuedOvpnFileConfiguration : BaseEntityConfiguration<IssuedOvpnFil
         entity.Property(e => e.CertFingerprintSha256)
             .HasMaxLength(64);
 
+        entity.HasIndex(e => e.OwnerUserId);
+
         // Node events are idempotent per certificate serial.
         entity.HasIndex(e => new { e.VpnServerId, e.CertSerialNumber })
             .IsUnique()
