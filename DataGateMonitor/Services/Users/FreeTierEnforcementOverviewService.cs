@@ -49,8 +49,11 @@ public sealed class FreeTierEnforcementOverviewService(
         if (freeTierUserIds.Count == 0)
             return new GetFreeTierEnforcementCandidatesResponse();
 
-        var servers = await vpnServerQueryService.GetAll(ct: ct);
-        var serverNameById = servers.ToDictionary(s => s.Id, s => s.ServerName);
+        // Include deleted servers: month-old sessions often ran on servers that were blocked and recreated.
+        var servers = await vpnServerQueryService.GetAll(includeDeleted: true, ct: ct);
+        var serverNameById = servers.ToDictionary(
+            s => s.Id,
+            s => s.IsDeleted ? $"{s.ServerName} (deleted)" : s.ServerName);
 
         var now = DateTimeOffset.UtcNow;
         var connected = (await vpnServerClientQueryService.GetActivitySince(
