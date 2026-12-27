@@ -1,3 +1,4 @@
+using DataGateMonitor.Services.Mobile;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -78,6 +79,7 @@ public static class AuthServiceConfiguration
         services.AddScoped<IAuthorizationHandler, AdminOrOwnServerHandler>();
 
         services.AddScoped<IDeviceService, DeviceService>();
+        services.AddScoped<IInstalledAppsService, InstalledAppsService>();
 
         services.AddControllers(options =>
             {
