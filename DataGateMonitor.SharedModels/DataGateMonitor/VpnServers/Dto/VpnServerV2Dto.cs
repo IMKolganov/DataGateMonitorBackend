@@ -61,6 +61,12 @@ public class VpnServerV2Dto
 
 	public bool IsDisabled { get; set; }
 
+	/// <summary>Only dashboard admins see this server and may get profiles for it.</summary>
+	public bool IsAdminOnly { get; set; }
+
+	/// <summary>Service server: left out of all-server statistics; client data is shown to admins only.</summary>
+	public bool IsExcludedFromStatistics { get; set; }
+
 	/// <summary>Last reported Xray runtime configuration (transport, xHTTP, …). Null for non-Xray or older nodes.</summary>
 	public XrayNodeConfigResponse? XrayNode { get; set; }
 

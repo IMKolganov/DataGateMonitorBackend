@@ -37,7 +37,7 @@ public sealed class VpnServerQuotaPlanAccessGuardTests
             plans.Object,
             allowlist.Object,
             rules.Object,
-            users.Object);
+            users.Object, Mock.Of<DataGateMonitor.DataBase.Services.Query.VpnServerTable.IVpnServerQueryService>());
 
         await sut.Invoking(s => s.EnsureTargetUserMayUseServerAsync(externalId, vpnServerId, CancellationToken.None))
             .Should().NotThrowAsync();
@@ -86,7 +86,7 @@ public sealed class VpnServerQuotaPlanAccessGuardTests
             plans.Object,
             allowlist.Object,
             rules.Object,
-            users.Object);
+            users.Object, Mock.Of<DataGateMonitor.DataBase.Services.Query.VpnServerTable.IVpnServerQueryService>());
 
         await sut.Invoking(s => s.EnsureTargetUserMayUseServerAsync(externalId, vpnServerId, CancellationToken.None))
             .Should().ThrowAsync<InvalidOperationException>()
@@ -125,7 +125,7 @@ public sealed class VpnServerQuotaPlanAccessGuardTests
             plans.Object,
             allowlist.Object,
             rules.Object,
-            users.Object);
+            users.Object, Mock.Of<DataGateMonitor.DataBase.Services.Query.VpnServerTable.IVpnServerQueryService>());
 
         await sut.Invoking(s => s.EnsureTargetUserMayUseServerAsync(externalId, vpnServerId, CancellationToken.None))
             .Should().NotThrowAsync();
@@ -167,7 +167,7 @@ public sealed class VpnServerQuotaPlanAccessGuardTests
             plans.Object,
             allowlist.Object,
             rules.Object,
-            users.Object);
+            users.Object, Mock.Of<DataGateMonitor.DataBase.Services.Query.VpnServerTable.IVpnServerQueryService>());
 
         await sut.Invoking(s => s.EnsureTargetUserMayUseServerAsync(externalId, vpnServerId, CancellationToken.None))
             .Should().ThrowAsync<InvalidOperationException>()
@@ -211,7 +211,7 @@ public sealed class VpnServerQuotaPlanAccessGuardTests
             plans.Object,
             allowlist.Object,
             rules.Object,
-            users.Object);
+            users.Object, Mock.Of<DataGateMonitor.DataBase.Services.Query.VpnServerTable.IVpnServerQueryService>());
 
         await sut.Invoking(s => s.EnsureTargetUserMayUseServerAsync(externalId, vpnServerId, CancellationToken.None))
             .Should().ThrowAsync<InvalidOperationException>()

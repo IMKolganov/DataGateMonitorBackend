@@ -1,6 +1,7 @@
 using Mapster;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using DataGateMonitor.Services.VpnAccess;
 using DataGateMonitor.DataBase.Services.Query.IssuedOvpnFileTable;
 using DataGateMonitor.DataBase.Services.Query.IssuedXrayClientLinkTable;
 using DataGateMonitor.DataBase.Services.Query.VpnDnsQueryLogTable;
@@ -17,7 +18,8 @@ namespace DataGateMonitor.Controllers;
 public class VpnDnsQueryController(
     IVpnDnsQueryLogQueryService queryService,
     IIssuedOvpnFileQueryService issuedOvpnFileQueryService,
-    IIssuedXrayClientLinkQueryService issuedXrayClientLinkQueryService) : BaseController
+    IIssuedXrayClientLinkQueryService issuedXrayClientLinkQueryService,
+    IVpnServerAudienceService vpnServerAudienceService) : BaseController
 {
     [HttpGet("search")]
     public async Task<ActionResult<ApiResponse<VpnDnsQueryPageResponse>>> Search(
@@ -115,7 +117,9 @@ public class VpnDnsQueryController(
         [FromQuery] GetVpnDnsTopDomainsRequest request,
         CancellationToken cancellationToken)
     {
-        var items = await queryService.GetTopDomainsAsync(request, cancellationToken);
+        // Service servers are left out of the all-server ranking.
+        var excluded = (await vpnServerAudienceService.GetForNonAdminAsync(cancellationToken)).NoClientDataServerIds;
+        var items = await queryService.GetTopDomainsAsync(request, cancellationToken, excluded);
         return Ok(ApiResponse<VpnDnsTopDomainsResponse>.SuccessResponse(new VpnDnsTopDomainsResponse
         {
             Items = items

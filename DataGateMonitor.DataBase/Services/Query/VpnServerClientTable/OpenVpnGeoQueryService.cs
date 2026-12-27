@@ -42,6 +42,10 @@ public sealed class OpenVpnGeoQueryService(IUnitOfWork uow) : IOpenVpnGeoQuerySe
         if (vpnServerId.HasValue)
             q = q.Where(s => s.VpnServerId == vpnServerId.Value);
 
+        var excluded = StatisticsExclusion.ServerIds(uow, vpnServerId);
+        if (excluded.Count > 0)
+            q = q.Where(s => !excluded.Contains(s.VpnServerId));
+
         if (!string.IsNullOrWhiteSpace(externalId))
         {
             var ex = externalId.Trim();

@@ -13,6 +13,7 @@ public class OpenVpnGeoQueryServiceTests
     {
         public TestDbContext(DbContextOptions<TestDbContext> options) : base(options) { }
         public DbSet<VpnServerClient> Clients => Set<VpnServerClient>();
+        public DbSet<VpnServer> Servers => Set<VpnServer>();
     }
 
     private static (Mock<IUnitOfWork> uow, TestDbContext ctx) CreateUowWithData(IEnumerable<VpnServerClient> data)
@@ -27,6 +28,8 @@ public class OpenVpnGeoQueryServiceTests
         var uow = new Mock<IUnitOfWork>();
         uow.Setup(x => x.GetQuery<VpnServerClient>())
            .Returns(new TestQuery<VpnServerClient>(ctx.Clients));
+        uow.Setup(x => x.GetQuery<VpnServer>())
+           .Returns(() => new TestQuery<VpnServer>(ctx.Servers));
         return (uow, ctx);
     }
 
@@ -145,5 +148,25 @@ public class OpenVpnGeoQueryServiceTests
         Assert.Equal(10, res.GeoPointAggs[0].TotalBytesIn);
 
         await ctx.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task GetGeoPointsAsync_LeavesOutServiceServers_UnlessAskedForById()
+    {
+        var now = DateTimeOffset.UtcNow;
+        var (uow, ctx) = CreateUowWithData(
+        [
+            new() { Id = 1, VpnServerId = 1, ExternalId = "e1", ConnectedSince = now.AddHours(-2), Country = "US", Region = "CA", Latitude = 37.77, Longitude = -122.41 },
+            new() { Id = 2, VpnServerId = 2, ExternalId = "e2", ConnectedSince = now.AddHours(-2), Country = "DE", Region = "BE", Latitude = 52.52, Longitude = 13.405 },
+        ]);
+        ctx.Servers.Add(new VpnServer { Id = 2, ServerName = "service", IsExcludedFromStatistics = true });
+        await ctx.SaveChangesAsync();
+        var sut = new OpenVpnGeoQueryService(uow.Object);
+
+        var all = await sut.GetGeoPointsAsync(now.AddDays(-1), now);
+        var service = await sut.GetGeoPointsAsync(now.AddDays(-1), now, vpnServerId: 2);
+
+        Assert.Equal("US", Assert.Single(all.GeoPointAggs).Country);
+        Assert.Equal("DE", Assert.Single(service.GeoPointAggs).Country);
     }
 }

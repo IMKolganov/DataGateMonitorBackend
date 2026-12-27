@@ -68,7 +68,7 @@ public static class OverviewTrafficDailyQueries
         var trunc = OverviewTrafficDailyPostgresSql.ResolveTruncUnit(grouping);
         var bucketExpr = OverviewTrafficDailyPostgresSql.BucketStartSql(trunc, "f.\"DayUtc\"");
         var sql = $"""
-                   WITH {OverviewTrafficDailyPostgresSql.BuildFilteredDailyCte(dailyTable)},
+                   WITH {OverviewTrafficDailyPostgresSql.BuildFilteredDailyCte(dailyTable, vpnServerId, OverviewTrafficAggregator.ResolveServersTable(ctx))},
                    bucketed AS (
                        SELECT
                            {bucketExpr} AS bucket_ts,
@@ -108,7 +108,7 @@ public static class OverviewTrafficDailyQueries
         var trunc = OverviewTrafficDailyPostgresSql.ResolveTruncUnit(grouping);
         var bucketExpr = OverviewTrafficDailyPostgresSql.BucketStartSql(trunc, "f.\"DayUtc\"");
         var sql = $"""
-                   WITH {OverviewTrafficDailyPostgresSql.BuildFilteredDailyCte(dailyTable)},
+                   WITH {OverviewTrafficDailyPostgresSql.BuildFilteredDailyCte(dailyTable, vpnServerId, OverviewTrafficAggregator.ResolveServersTable(ctx))},
                    session_cn AS (
                        SELECT
                            c."SessionId",
@@ -152,7 +152,7 @@ public static class OverviewTrafficDailyQueries
     {
         var dailyTable = ResolveDailyTable(ctx);
         var sql = $"""
-                   WITH {OverviewTrafficDailyPostgresSql.BuildFilteredDailyCte(dailyTable)}
+                   WITH {OverviewTrafficDailyPostgresSql.BuildFilteredDailyCte(dailyTable, vpnServerId, OverviewTrafficAggregator.ResolveServersTable(ctx))}
                    SELECT
                        COALESCE(SUM(f."TrafficInBytes"), 0)::bigint AS "TrafficInBytes",
                        COALESCE(SUM(f."TrafficOutBytes"), 0)::bigint AS "TrafficOutBytes"
@@ -178,7 +178,7 @@ public static class OverviewTrafficDailyQueries
     {
         var dailyTable = ResolveDailyTable(ctx);
         var sql = $"""
-                   WITH {OverviewTrafficDailyPostgresSql.BuildFilteredDailyCte(dailyTable)}
+                   WITH {OverviewTrafficDailyPostgresSql.BuildFilteredDailyCte(dailyTable, vpnServerId, OverviewTrafficAggregator.ResolveServersTable(ctx))}
                    SELECT
                        f."ExternalId" AS "ExternalId",
                        CASE WHEN COUNT(DISTINCT f."VpnServerId") = 1 THEN MIN(f."VpnServerId") END AS "VpnServerId",

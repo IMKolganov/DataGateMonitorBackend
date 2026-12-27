@@ -153,8 +153,19 @@ public sealed class OverviewTrafficAggregator(
         string? externalId)
         => OverviewTrafficPostgresSql.BuildFilterParams(fromUtc, toUtc, offset, vpnServerId, externalId);
 
-    private static string BuildFilteredTrafficCte(string table, int? vpnServerId, string? externalId)
-        => OverviewTrafficPostgresSql.BuildFilteredTrafficCte(table, vpnServerId, externalId);
+    private static string BuildFilteredTrafficCte(
+        ApplicationDbContext ctx, string table, int? vpnServerId, string? externalId)
+        => OverviewTrafficPostgresSql.BuildFilteredTrafficCte(
+            table, vpnServerId, externalId, ResolveServersTable(ctx));
+
+    internal static string ResolveServersTable(ApplicationDbContext ctx)
+    {
+        var entity = ctx.Model.FindEntityType(typeof(VpnServer))
+                     ?? throw new InvalidOperationException("VpnServer entity not mapped.");
+        var schema = entity.GetSchema() ?? "public";
+        var table = entity.GetTableName() ?? throw new InvalidOperationException("Servers table name missing.");
+        return $"\"{schema}\".\"{table}\"";
+    }
 
     private static string BuildBaselinesCte(string table, int? vpnServerId, string? externalId)
         => OverviewTrafficPostgresSql.BuildBaselinesCte(table, vpnServerId, externalId);
@@ -307,7 +318,7 @@ public sealed class OverviewTrafficAggregator(
         var table = ResolveTrafficTable(ctx);
         var bucketExpr = BucketStartSql(grouping);
         var sql = $"""
-                   WITH {BuildFilteredTrafficCte(table, vpnServerId, externalId)},
+                   WITH {BuildFilteredTrafficCte(ctx, table, vpnServerId, externalId)},
                    with_prev AS (
                        SELECT
                            f."SessionId",
@@ -370,7 +381,7 @@ public sealed class OverviewTrafficAggregator(
         var bucketExpr = BucketStartSql(grouping);
         // Resolve CN once per SessionId (not per traffic sample) to keep hash aggregates small.
         var sql = $"""
-                   WITH {BuildFilteredTrafficCte(table, vpnServerId, externalId)},
+                   WITH {BuildFilteredTrafficCte(ctx, table, vpnServerId, externalId)},
                    session_cn AS (
                        SELECT
                            c."SessionId",
@@ -416,7 +427,7 @@ public sealed class OverviewTrafficAggregator(
 
         var table = ResolveTrafficTable(ctx);
         var sql = $"""
-                   WITH {BuildFilteredTrafficCte(table, vpnServerId, externalId)},
+                   WITH {BuildFilteredTrafficCte(ctx, table, vpnServerId, externalId)},
                    {BuildBaselinesCte(table, vpnServerId, externalId)},
                    with_prev AS (
                        SELECT
@@ -485,7 +496,7 @@ public sealed class OverviewTrafficAggregator(
 
         var table = ResolveTrafficTable(ctx);
         var sql = $"""
-                   WITH {BuildFilteredTrafficCte(table, vpnServerId, externalId)},
+                   WITH {BuildFilteredTrafficCte(ctx, table, vpnServerId, externalId)},
                    with_prev AS (
                        SELECT
                            f."ExternalId",
@@ -542,6 +553,10 @@ public sealed class OverviewTrafficAggregator(
         if (vpnServerId.HasValue)
             q = q.Where(s => s.VpnServerId == vpnServerId.Value);
 
+        var excluded = StatisticsExclusion.ServerIds(uow, vpnServerId);
+        if (excluded.Count > 0)
+            q = q.Where(s => !excluded.Contains(s.VpnServerId));
+
         if (!string.IsNullOrWhiteSpace(externalId))
             q = q.Where(s => s.ExternalId == externalId!);
 
@@ -577,6 +592,10 @@ public sealed class OverviewTrafficAggregator(
 
         if (vpnServerId.HasValue)
             trafficQ = trafficQ.Where(s => s.VpnServerId == vpnServerId.Value);
+
+        var excluded = StatisticsExclusion.ServerIds(uow, vpnServerId);
+        if (excluded.Count > 0)
+            trafficQ = trafficQ.Where(s => !excluded.Contains(s.VpnServerId));
 
         if (!string.IsNullOrWhiteSpace(externalId))
             trafficQ = trafficQ.Where(s => s.ExternalId == externalId!);

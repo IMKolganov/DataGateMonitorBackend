@@ -20,7 +20,7 @@ public class VpnServerGroupsControllerTests
     public VpnServerGroupsControllerTests()
     {
         TypeAdapterConfig.GlobalSettings.Scan(typeof(VpnServerGroupMapping).Assembly);
-        _controller = new VpnServerGroupsController(_service.Object);
+        _controller = new VpnServerGroupsController(_service.Object, DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
     }
 
     [Fact]

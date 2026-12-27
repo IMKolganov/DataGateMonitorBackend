@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using DataGateMonitor.Services.VpnAccess;
 using DataGateMonitor.DataBase.Services.Query.UserQuotaPlanTable;
 using DataGateMonitor.Services.Api;
 using DataGateMonitor.Services.QuotaPlans;
@@ -15,7 +16,8 @@ namespace DataGateMonitor.Controllers;
 [Authorize]
 public class QuotaPlanAllowedServerController(
     IQuotaPlanAllowedServerService service,
-    IUserQuotaPlanQueryService userQuotaPlanQueryService) : BaseController
+    IUserQuotaPlanQueryService userQuotaPlanQueryService,
+    IVpnServerAudienceService vpnServerAudienceService) : BaseController
 {
     /// <summary>Get paged list. Optional filter by quotaPlanId and/or vpnServerId (query).</summary>
     [Authorize(Roles = "Admin,App")]
@@ -60,6 +62,8 @@ public class QuotaPlanAllowedServerController(
         }
 
         var items = await service.GetListByQuotaPlanIdAsync(quotaPlanId, ct);
+        var audience = await vpnServerAudienceService.GetAsync(User, ct);
+        items.RemoveAll(item => audience.IsHidden(item.VpnServerId));
         return Ok(ApiResponse<GetQuotaPlanAllowedServersByQuotaPlanIdResponse>.SuccessResponse(
             new GetQuotaPlanAllowedServersByQuotaPlanIdResponse { Items = items }));
     }

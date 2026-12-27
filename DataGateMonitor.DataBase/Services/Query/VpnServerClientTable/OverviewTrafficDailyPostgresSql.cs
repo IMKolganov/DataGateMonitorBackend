@@ -24,8 +24,13 @@ public static class OverviewTrafficDailyPostgresSql
     public const string VpnServerFilterSql = """(@vpnServerId IS NULL OR d."VpnServerId" = @vpnServerId)""";
     public const string ExternalIdFilterSql = """(@externalId IS NULL OR d."ExternalId" = @externalId)""";
 
-    public static string BuildFilteredDailyCte(string dailyTable)
-        => $"""
+    public static string BuildFilteredDailyCte(string dailyTable, int? vpnServerId = null, string? serversTable = null)
+    {
+        var exclusion = serversTable is not null && !vpnServerId.HasValue
+            ? $"AND {OverviewTrafficPostgresSql.NotExcludedFromStatisticsSql("d", serversTable)}"
+            : string.Empty;
+
+        return $"""
            filtered AS (
                SELECT
                    d."VpnServerId",
@@ -39,8 +44,10 @@ public static class OverviewTrafficDailyPostgresSql
                  AND d."DayUtc" < @toDay
                  AND {VpnServerFilterSql}
                  AND {ExternalIdFilterSql}
+                 {exclusion}
            )
            """;
+    }
 
     public static string ResolveTruncUnit(OverviewGrouping grouping) => grouping switch
     {

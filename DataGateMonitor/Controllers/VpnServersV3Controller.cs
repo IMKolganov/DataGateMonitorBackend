@@ -1,6 +1,7 @@
 using Mapster;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using DataGateMonitor.Services.VpnAccess;
 using DataGateMonitor.DataBase.Services.Query.VpnServerTable;
 using DataGateMonitor.DataBase.Services.Query.VpnServerTagTable;
 using DataGateMonitor.DataBase.Services.Query.VpnServerGroupTable;
@@ -38,7 +39,8 @@ public class VpnServersV3Controller(
     IApiMemoryCacheService apiMemoryCacheService,
     IStatusCacheGenerationService statusCacheGenerationService,
     IConnectedClientsCounterStore connectedClientsCounterStore,
-    IVpnManagerUpdateStatusEnricher vpnManagerUpdateStatusEnricher) : BaseController
+    IVpnManagerUpdateStatusEnricher vpnManagerUpdateStatusEnricher,
+    IVpnServerAudienceService vpnServerAudienceService) : BaseController
 {
     private static readonly TimeSpan ServersListCacheTtl = TimeSpan.FromHours(1);
 
@@ -52,7 +54,8 @@ public class VpnServersV3Controller(
         if (!access.HasUserContext)
             return Unauthorized(ApiResponse<VpnServersV3Response>.ErrorResponse("User id missing from token."));
 
-        var scopeKey = access.CacheScopeKey;
+        var audience = await vpnServerAudienceService.GetAsync(User, ct);
+        var scopeKey = access.CacheScopeKey + audience.CacheScopeSuffix;
         var cacheKey = $"v3:open-vpn-servers:get-all:includeDeleted={includeDeleted}:scope={scopeKey}";
         var stamp = await openVpnServerQueryService.GetLastUpdateStamp(
             includeDeleted,
@@ -68,6 +71,7 @@ public class VpnServersV3Controller(
                 requireQuotaPlanAssignment: false,
                 restrictToQuotaPlanId: null,
                 ct: token);
+            serversList = serversList.Where(s => !audience.IsHidden(s.Id)).ToList();
             var response = new VpnServersV3Response { UserQuotaPlan = access.Context };
             if (serversList.Count == 0)
                 return ApiResponse<VpnServersV3Response>.SuccessResponse(response);
@@ -108,7 +112,8 @@ public class VpnServersV3Controller(
         if (!access.HasUserContext)
             return Unauthorized(ApiResponse<VpnServerWithStatusesV3Response>.ErrorResponse("User id missing from token."));
 
-        var scopeKey = access.CacheScopeKey;
+        var audience = await vpnServerAudienceService.GetAsync(User, ct);
+        var scopeKey = access.CacheScopeKey + audience.CacheScopeSuffix;
         var cacheKey = $"v3:open-vpn-servers:get-all-with-status:includeDeleted={includeDeleted}:scope={scopeKey}";
         var stamp = await openVpnServerQueryService.GetLastUpdateStamp(
             includeDeleted,
@@ -127,6 +132,8 @@ public class VpnServersV3Controller(
                 ct: token);
             await VpnServerConnectedCountOverlay.ApplyAsync(result, connectedClientsCounterStore, token);
             await vpnManagerUpdateStatusEnricher.EnrichAsync(result, token);
+            result = result.Where(x => !audience.IsHidden(x.VpnServerResponses.VpnServer.Id)).ToList();
+            result.ForEach(audience.Redact);
             var response = new VpnServerWithStatusesV3Response { UserQuotaPlan = access.Context };
             if (result.Count == 0)
                 return ApiResponse<VpnServerWithStatusesV3Response>.SuccessResponse(response);
@@ -170,7 +177,15 @@ public class VpnServersV3Controller(
 
         var cached = await GetOrCreateCachedAsync(cacheKey, stampKey, BuildResponse, withoutCache, ct);
         if (cached.Data?.VpnServerWithStatuses is { Count: > 0 } statuses)
+        {
             await VpnServerConnectedCountOverlay.ApplyAsync(statuses, connectedClientsCounterStore, ct);
+            // The overlay puts live counters back, so redaction comes last.
+            foreach (var status in statuses.Where(s => audience.HidesClientData(s.VpnServerResponses.VpnServer.Id)))
+            {
+                status.CountConnectedClients = 0;
+                status.CountSessions = 0;
+            }
+        }
         return Ok(cached);
     }
 

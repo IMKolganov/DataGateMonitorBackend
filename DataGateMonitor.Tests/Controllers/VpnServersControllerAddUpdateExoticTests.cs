@@ -65,7 +65,7 @@ public class VpnServersControllerAddUpdateExoticTests
             _postSetup.Object,
             Mock.Of<IConnectedClientsCounterStore>(),
             Mock.Of<IVpnServerOvpnFileConfigQueryService>(),
-            new NoOpVpnManagerUpdateStatusEnricher());
+            new NoOpVpnManagerUpdateStatusEnricher(), DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
         _controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext

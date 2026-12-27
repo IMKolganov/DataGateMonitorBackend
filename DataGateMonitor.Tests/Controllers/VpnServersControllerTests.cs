@@ -76,7 +76,7 @@ public class VpnServersControllerTests
             _vpnServerPostSetupService.Object,
             Mock.Of<IConnectedClientsCounterStore>(),
             _ovpnConfigQuery.Object,
-            new NoOpVpnManagerUpdateStatusEnricher());
+            new NoOpVpnManagerUpdateStatusEnricher(), DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
         _ovpnConfigQuery
             .Setup(q => q.GetConfigTemplatesByVpnServerIds(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, string>());
