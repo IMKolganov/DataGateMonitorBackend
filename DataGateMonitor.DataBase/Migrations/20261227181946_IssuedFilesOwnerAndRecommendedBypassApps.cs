@@ -7,11 +7,25 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DataGateMonitor.DataBase.Migrations
 {
     /// <inheritdoc />
-    public partial class AddRecommendedBypassApps : Migration
+    public partial class IssuedFilesOwnerAndRecommendedBypassApps : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<int>(
+                name: "OwnerUserId",
+                schema: "xgb_dashopnvpn",
+                table: "IssuedXrayClientLinks",
+                type: "integer",
+                nullable: true);
+
+            migrationBuilder.AddColumn<int>(
+                name: "OwnerUserId",
+                schema: "xgb_dashopnvpn",
+                table: "IssuedOvpnFiles",
+                type: "integer",
+                nullable: true);
+
             migrationBuilder.CreateTable(
                 name: "RecommendedBypassApps",
                 schema: "xgb_dashopnvpn",
@@ -29,6 +43,18 @@ namespace DataGateMonitor.DataBase.Migrations
                 });
 
             migrationBuilder.CreateIndex(
+                name: "IX_IssuedXrayClientLinks_OwnerUserId",
+                schema: "xgb_dashopnvpn",
+                table: "IssuedXrayClientLinks",
+                column: "OwnerUserId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_IssuedOvpnFiles_OwnerUserId",
+                schema: "xgb_dashopnvpn",
+                table: "IssuedOvpnFiles",
+                column: "OwnerUserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_RecommendedBypassApps_PackageName",
                 schema: "xgb_dashopnvpn",
                 table: "RecommendedBypassApps",
@@ -42,6 +68,26 @@ namespace DataGateMonitor.DataBase.Migrations
             migrationBuilder.DropTable(
                 name: "RecommendedBypassApps",
                 schema: "xgb_dashopnvpn");
+
+            migrationBuilder.DropIndex(
+                name: "IX_IssuedXrayClientLinks_OwnerUserId",
+                schema: "xgb_dashopnvpn",
+                table: "IssuedXrayClientLinks");
+
+            migrationBuilder.DropIndex(
+                name: "IX_IssuedOvpnFiles_OwnerUserId",
+                schema: "xgb_dashopnvpn",
+                table: "IssuedOvpnFiles");
+
+            migrationBuilder.DropColumn(
+                name: "OwnerUserId",
+                schema: "xgb_dashopnvpn",
+                table: "IssuedXrayClientLinks");
+
+            migrationBuilder.DropColumn(
+                name: "OwnerUserId",
+                schema: "xgb_dashopnvpn",
+                table: "IssuedOvpnFiles");
         }
     }
 }
