@@ -153,6 +153,7 @@ public sealed class UserMergeService(
             await MergeQuotaPlansAsync(telegramUserId, googleUserId, stats, warnings, ct);
             await MergeRolesAsync(telegramUserId, googleUserId, stats, ct);
             await MergeAccessRulesAsync(telegramUserId, googleUserId, warnings, ct);
+            await MergeAnnouncementReadsAsync(telegramUserId, googleUserId, ct);
 
             stats.DevicesReassigned += await UpdateUserIdAsync<Device>(googleUserId, telegramUserId, ct);
 
@@ -497,6 +498,26 @@ public sealed class UserMergeService(
             warnings.Add(
                 $"Personal VPN access rules: kept survivor for {dropped} overlapping server(s); extra merged rules dropped.");
         }
+    }
+
+    /// <summary>Survivor gets every read mark of both accounts, each with the earlier of the two read times.</summary>
+    private async Task MergeAnnouncementReadsAsync(int survivorUserId, int mergedUserId, CancellationToken ct)
+    {
+        var reads = uow.GetQuery<AnnouncementRead>().AsQueryable();
+
+        var marks = await reads.AsNoTracking()
+            .Where(r => r.UserId == survivorUserId || r.UserId == mergedUserId)
+            .ToListAsync(ct);
+        // Of two marks for one announcement drop the later one (compared in memory), then move the rest.
+        var laterIds = marks
+            .GroupBy(r => r.AnnouncementId)
+            .SelectMany(g => g.OrderBy(r => r.ReadAt).Skip(1))
+            .Select(r => r.Id)
+            .ToList();
+        if (laterIds.Count > 0)
+            await reads.Where(r => laterIds.Contains(r.Id)).ExecuteDeleteAsync(ct);
+
+        await UpdateUserIdAsync<AnnouncementRead>(mergedUserId, survivorUserId, ct);
     }
 
     private async Task PopulateDryRunStatsAsync(

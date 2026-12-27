@@ -7,6 +7,7 @@ public class AnnouncementsControllerTests
 {
     [Theory]
     [InlineData(nameof(AnnouncementsController.GetLatest), null)]
+    [InlineData(nameof(AnnouncementsController.MarkRead), null)]
     [InlineData(nameof(AnnouncementsController.Create), "Admin,App")]
     [InlineData(nameof(AnnouncementsController.Delete), "Admin,App")]
     public void Only_Publishing_Is_Restricted_To_Admins(string action, string? roles)

@@ -14,7 +14,8 @@ public class AnnouncementServiceTests
     private readonly Mock<IQueryService<Announcement, int>> _query = new();
     private readonly Mock<ICommandService<Announcement, int>> _command = new();
 
-    private AnnouncementService CreateSut() => new(_query.Object, _command.Object);
+    private AnnouncementService CreateSut() => new(_query.Object, _command.Object,
+        Mock.Of<IQueryService<AnnouncementRead, int>>(), Mock.Of<ICommandService<AnnouncementRead, int>>());
 
     [Theory]
     [InlineData(0, GetAnnouncementsRequest.DefaultLimit)]
@@ -34,7 +35,7 @@ public class AnnouncementServiceTests
                 Items = [new Announcement { Id = 2, Title = "t", Message = "m" }]
             });
 
-        var result = await CreateSut().GetLatestAsync(requested, CancellationToken.None);
+        var result = await CreateSut().GetLatestAsync(requested, null, CancellationToken.None);
 
         Assert.Equal(2, Assert.Single(result.Items).Id);
         var ordered = order!(new[] { new Announcement { Id = 1 }, new Announcement { Id = 3 } }.AsQueryable());

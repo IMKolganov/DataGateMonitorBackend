@@ -7,4 +7,6 @@ public sealed class AnnouncementDto
     public string Title { get; set; } = string.Empty;
     public string Message { get; set; } = string.Empty;
     public DateTimeOffset CreatedAt { get; set; }
+    /// <summary>Whether the signed-in user has marked this announcement as read.</summary>
+    public bool IsRead { get; set; }
 }
