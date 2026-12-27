@@ -10,6 +10,7 @@ using DataGateMonitor.Services.Api;
 using DataGateMonitor.Services.Api.Auth.Handlers.Interfaces;
 using DataGateMonitor.Services.Api.Auth.Users;
 using DataGateMonitor.Services.Api.Privacy;
+using DataGateMonitor.Services.ClientApps;
 using DataGateMonitor.Services.Paging;
 using DataGateMonitor.Services.Users.Interfaces;
 using DataGateMonitor.SharedModels.DataGateMonitor.VpnServerClients.Requests;
@@ -35,7 +36,8 @@ public class VpnServerClientsController(
     IVpnServerQueryService vpnServerQueryService,
     IIssuedOvpnFileQueryService issuedOvpnFileQueryService,
     IUserQueryService userQueryService,
-    IOpenVpnDisconnectExecutor openVpnDisconnectExecutor) : BaseController
+    IOpenVpnDisconnectExecutor openVpnDisconnectExecutor,
+    IClientRowEnrichmentService clientRowEnrichmentService) : BaseController
 {
     /// <summary>
     /// Admin-triggered disconnect of a connected OpenVPN client. Optionally revokes the client's
@@ -217,6 +219,12 @@ public class VpnServerClientsController(
         {
             Users = PagedResponseFactory.FromItems(users.OverviewUserItems, request.Page, request.PageSize)
         };
+        if (HttpUserContext.IsPrivileged(User))
+        {
+            await clientRowEnrichmentService.EnrichOverviewUsersAsync(
+                response.Users.Items.ToList(), request.VpnServerId, request.To, ct);
+        }
+
         return Ok(ApiResponse<OverviewUsersV2Response>.SuccessResponse(response));
     }
 
@@ -341,6 +349,8 @@ public class VpnServerClientsController(
             request, cancellationToken);
 
         var response = result.Adapt<ConnectedClientsResponse>();
+        if (HttpUserContext.IsPrivileged(User))
+            await clientRowEnrichmentService.EnrichSessionsAsync(response.VpnClients, cancellationToken);
         var ownExternalId = GetCurrentUserExternalId();
         var ownDisplayName = User.FindFirstValue(ClaimTypes.Name) ?? User.FindFirstValue("displayName");
         var ownRows = CaptureOwnConnectedRowIndexes(response, ownExternalId);
@@ -358,6 +368,8 @@ public class VpnServerClientsController(
             request, ct);
 
         var response = result.Adapt<ConnectedClientsResponse>();
+        if (HttpUserContext.IsPrivileged(User))
+            await clientRowEnrichmentService.EnrichSessionsAsync(response.VpnClients, ct);
         var ownExternalId = GetCurrentUserExternalId();
         var ownDisplayName = User.FindFirstValue(ClaimTypes.Name) ?? User.FindFirstValue("displayName");
         var ownRows = CaptureOwnConnectedRowIndexes(response, ownExternalId);

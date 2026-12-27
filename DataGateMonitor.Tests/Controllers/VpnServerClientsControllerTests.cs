@@ -9,6 +9,7 @@ using DataGateMonitor.DataBase.Services.Query.UserTable;
 using DataGateMonitor.DataBase.Services.Query.VpnServerClientTable;
 using DataGateMonitor.DataBase.Services.Query.VpnServerTable;
 using DataGateMonitor.Models;
+using DataGateMonitor.Services.ClientApps;
 using DataGateMonitor.Services.Api.Auth.Handlers.Interfaces;
 using DataGateMonitor.Services.Users.Interfaces;
 using DataGateMonitor.SharedModels.DataGateMonitor.VpnServerClients.Requests;
@@ -31,6 +32,8 @@ public class VpnServerClientsControllerTests
     private readonly Mock<IUserQueryService> _userQuery = new();
     private readonly Mock<IOpenVpnDisconnectExecutor> _disconnectExecutor = new();
 
+    private readonly Mock<IClientRowEnrichmentService> _enrichment = new();
+
     private readonly VpnServerClientsController _controller;
 
     public VpnServerClientsControllerTests()
@@ -50,7 +53,8 @@ public class VpnServerClientsControllerTests
             _vpnServerQuery.Object,
             _issuedOvpnFileQuery.Object,
             _userQuery.Object,
-            _disconnectExecutor.Object);
+            _disconnectExecutor.Object,
+            _enrichment.Object);
 
         _controller.ControllerContext = new ControllerContext
         {
