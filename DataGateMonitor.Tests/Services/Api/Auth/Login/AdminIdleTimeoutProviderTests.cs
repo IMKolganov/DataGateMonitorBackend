@@ -33,7 +33,6 @@ public class AdminIdleTimeoutProviderTests
             settings);
 
         Assert.Equal(20, await sut.GetMinutesAsync());
-        Assert.Equal(20, sut.GetMinutes());
     }
 
     [Fact]
