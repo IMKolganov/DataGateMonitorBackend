@@ -4214,6 +4214,11 @@ namespace DataGateMonitor.DataBase.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<bool>("IsAdminOnly")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
                     b.Property<bool>("IsAvailabilityCheckEnabled")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -4237,6 +4242,11 @@ namespace DataGateMonitor.DataBase.Migrations
 
                     b.Property<bool>("IsEnableWss")
                         .HasColumnType("boolean");
+
+                    b.Property<bool>("IsExcludedFromStatistics")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<bool>("IsOnline")
                         .HasColumnType("boolean");
@@ -4345,12 +4355,14 @@ namespace DataGateMonitor.DataBase.Migrations
                             Id = 1,
                             ApiUrl = "http://openvpn_udp:5010/",
                             CreateDate = new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsAdminOnly = false,
                             IsAvailabilityCheckEnabled = true,
                             IsAvailableByExternalProbe = true,
                             IsDefault = true,
                             IsDeleted = false,
                             IsDisable = false,
                             IsEnableWss = false,
+                            IsExcludedFromStatistics = false,
                             IsOnline = false,
                             IsPiHoleEnabled = false,
                             LastUpdate = new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -4365,12 +4377,14 @@ namespace DataGateMonitor.DataBase.Migrations
                             Id = 2,
                             ApiUrl = "http://openvpn_tcp:5011/",
                             CreateDate = new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsAdminOnly = false,
                             IsAvailabilityCheckEnabled = true,
                             IsAvailableByExternalProbe = true,
                             IsDefault = false,
                             IsDeleted = false,
                             IsDisable = false,
                             IsEnableWss = false,
+                            IsExcludedFromStatistics = false,
                             IsOnline = false,
                             IsPiHoleEnabled = false,
                             LastUpdate = new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -4385,12 +4399,14 @@ namespace DataGateMonitor.DataBase.Migrations
                             Id = 3,
                             ApiUrl = "http://xray:5010/",
                             CreateDate = new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            IsAdminOnly = false,
                             IsAvailabilityCheckEnabled = true,
                             IsAvailableByExternalProbe = true,
                             IsDefault = false,
                             IsDeleted = false,
                             IsDisable = false,
                             IsEnableWss = false,
+                            IsExcludedFromStatistics = false,
                             IsOnline = false,
                             IsPiHoleEnabled = false,
                             LastUpdate = new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),

@@ -12,6 +12,12 @@ public sealed record UserVpnServerAccessOverrides(
 
     public bool IsEmpty => AllowedVpnServerIds.Count == 0 && DeniedVpnServerIds.Count == 0;
 
+    /// <summary>Same rules with <paramref name="vpnServerIds"/> blocked on top, whatever was granted.</summary>
+    public UserVpnServerAccessOverrides Blocking(IReadOnlySet<int> vpnServerIds)
+        => vpnServerIds.Count == 0
+            ? this
+            : new([.. AllowedVpnServerIds.Except(vpnServerIds)], [.. DeniedVpnServerIds, .. vpnServerIds]);
+
     public bool Allows(int vpnServerId, bool allowedByQuotaPlan)
         => !DeniedVpnServerIds.Contains(vpnServerId)
            && (allowedByQuotaPlan || AllowedVpnServerIds.Contains(vpnServerId));

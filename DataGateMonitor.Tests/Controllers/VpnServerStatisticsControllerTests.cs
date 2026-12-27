@@ -23,7 +23,7 @@ public class VpnServerStatisticsControllerTests
             .Setup(a => a.UserHasAccessAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
 
-        _controller = new VpnServerStatisticsController(_svc.Object, _vpnAccess.Object);
+        _controller = new VpnServerStatisticsController(_svc.Object, _vpnAccess.Object, DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
         _controller.ControllerContext = new ControllerContext
         {
             HttpContext = new DefaultHttpContext

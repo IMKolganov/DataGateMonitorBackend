@@ -81,6 +81,7 @@ public class OpenVpnStatusStreamPublisherTests
 
         var services = new ServiceCollection();
         services.AddSingleton(overview.Object);
+        services.AddSingleton(DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
         await using var provider = services.BuildServiceProvider();
 
         var counter = new Mock<IConnectedClientsCounterStore>();
@@ -98,6 +99,7 @@ public class OpenVpnStatusStreamPublisherTests
 
         var clients = new Mock<IHubClients>();
         clients.Setup(c => c.Group("status-stream")).Returns(group.Object);
+        clients.Setup(c => c.Group("status-stream-admin")).Returns(group.Object);
 
         var hub = new Mock<IHubContext<OpenVpnStatusHub>>();
         hub.SetupGet(h => h.Clients).Returns(clients.Object);

@@ -22,5 +22,6 @@ public interface IVpnDnsQueryLogQueryService
 
     Task<(int TotalCount, DateTimeOffset? LastQueriedAtUtc)> GetServerSummaryAsync(int vpnServerId, CancellationToken ct);
 
-    Task<IReadOnlyList<VpnDnsTopDomainDto>> GetTopDomainsAsync(GetVpnDnsTopDomainsRequest request, CancellationToken ct);
+    Task<IReadOnlyList<VpnDnsTopDomainDto>> GetTopDomainsAsync(GetVpnDnsTopDomainsRequest request, CancellationToken ct,
+        IReadOnlyCollection<int>? excludedServerIds = null);
 }

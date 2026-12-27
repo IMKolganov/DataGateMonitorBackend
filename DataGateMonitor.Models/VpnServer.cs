@@ -27,6 +27,14 @@ public class VpnServer : BaseEntity<int>
     /// </summary>
     public bool IsAvailabilityCheckEnabled { get; set; } = true;
 
+    /// <summary>Only dashboard admins see this server and may get profiles for it.</summary>
+    public bool IsAdminOnly { get; set; }
+
+    /// <summary>
+    /// Service/technical server: left out of all-server statistics, and data about its clients is shown to admins only.
+    /// </summary>
+    public bool IsExcludedFromStatistics { get; set; }
+
     public bool IsDefault { get; set; } = false;
     public bool IsDisable { get; set; } = false;
     public string ApiUrl { get; set; } = string.Empty;

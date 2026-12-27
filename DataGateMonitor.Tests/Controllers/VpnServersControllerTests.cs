@@ -76,7 +76,7 @@ public class VpnServersControllerTests
             _vpnServerPostSetupService.Object,
             Mock.Of<IConnectedClientsCounterStore>(),
             _ovpnConfigQuery.Object,
-            new NoOpVpnManagerUpdateStatusEnricher());
+            new NoOpVpnManagerUpdateStatusEnricher(), DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
         _ovpnConfigQuery
             .Setup(q => q.GetConfigTemplatesByVpnServerIds(It.IsAny<IReadOnlyCollection<int>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<int, string>());
@@ -471,7 +471,7 @@ public class VpnServersControllerTests
     }
 
     [Fact]
-    public void GetStatus_Returns_Ok_WithStatuses()
+    public async Task GetStatus_Returns_Ok_WithStatuses()
     {
         var dict = new Dictionary<int, ServiceStatusDto>
         {
@@ -480,7 +480,7 @@ public class VpnServersControllerTests
 
         _backgroundService.Setup(b => b.GetStatus()).Returns(dict);
 
-        var result = _controller.GetStatus();
+        var result = await _controller.GetStatus(CancellationToken.None);
 
         var ok = Assert.IsType<OkObjectResult>(result.Result);
         var response = Assert.IsType<ApiResponse<ServiceStatusesResponse>>(ok.Value);

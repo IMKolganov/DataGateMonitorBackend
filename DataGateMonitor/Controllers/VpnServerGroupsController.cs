@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using DataGateMonitor.Services.VpnAccess;
 using DataGateMonitor.Services.VpnServerGroups;
 using DataGateMonitor.SharedModels.DataGateMonitor.VpnServerGroups.Requests;
 using DataGateMonitor.SharedModels.DataGateMonitor.VpnServerGroups.Responses;
@@ -10,12 +11,15 @@ namespace DataGateMonitor.Controllers;
 [ApiController]
 [Route("api/vpn-server-groups")]
 [Authorize]
-public class VpnServerGroupsController(IVpnServerGroupService groupService) : BaseController
+public class VpnServerGroupsController(IVpnServerGroupService groupService,
+    IVpnServerAudienceService vpnServerAudienceService) : BaseController
 {
     [HttpGet("get-all")]
     public async Task<ActionResult<ApiResponse<VpnServerGroupsResponse>>> GetAll(CancellationToken ct)
     {
         var groups = await groupService.GetAllAsync(ct);
+        var audience = await vpnServerAudienceService.GetAsync(User, ct);
+        groups.ForEach(g => g.ServerIds.RemoveAll(audience.IsHidden));
         return Ok(ApiResponse<VpnServerGroupsResponse>.SuccessResponse(new VpnServerGroupsResponse { Groups = groups }));
     }
 
@@ -25,6 +29,9 @@ public class VpnServerGroupsController(IVpnServerGroupService groupService) : Ba
         var group = await groupService.GetByIdAsync(id, ct);
         if (group is null)
             return NotFound(ApiResponse<VpnServerGroupResponse>.ErrorResponse("Group not found"));
+
+        var audience = await vpnServerAudienceService.GetAsync(User, ct);
+        group.ServerIds.RemoveAll(audience.IsHidden);
 
         return Ok(ApiResponse<VpnServerGroupResponse>.SuccessResponse(new VpnServerGroupResponse { Group = group }));
     }

@@ -123,7 +123,8 @@ public class VpnDnsQueryLogQueryService(IQueryService<VpnDnsQueryLog, int> q) : 
 
     public async Task<IReadOnlyList<VpnDnsTopDomainDto>> GetTopDomainsAsync(
         GetVpnDnsTopDomainsRequest request,
-        CancellationToken ct)
+        CancellationToken ct,
+        IReadOnlyCollection<int>? excludedServerIds = null)
     {
         var limit = request.Limit < 1 ? 100 : Math.Min(request.Limit, 100);
 
@@ -131,6 +132,8 @@ public class VpnDnsQueryLogQueryService(IQueryService<VpnDnsQueryLog, int> q) : 
 
         if (request.VpnServerId > 0)
             query = query.Where(x => x.VpnServerId == request.VpnServerId);
+        else if (excludedServerIds is { Count: > 0 })
+            query = query.Where(x => !excludedServerIds.Contains(x.VpnServerId));
 
         if (!string.IsNullOrWhiteSpace(request.ExternalId))
             query = query.Where(x => x.ExternalId == request.ExternalId);

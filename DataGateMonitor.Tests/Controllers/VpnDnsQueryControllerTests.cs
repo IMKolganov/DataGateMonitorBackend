@@ -77,7 +77,7 @@ public class VpnDnsQueryControllerTests
         issuedXray.Setup(x => x.GetAllByExternalId("ext-1", It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        var controller = new VpnDnsQueryController(queryService.Object, issued.Object, issuedXray.Object);
+        var controller = new VpnDnsQueryController(queryService.Object, issued.Object, issuedXray.Object, DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
         controller.ControllerContext = AdminContext();
 
         await controller.Search(
@@ -108,7 +108,7 @@ public class VpnDnsQueryControllerTests
         issuedXray.Setup(x => x.GetAllByExternalId("ext-x", It.IsAny<CancellationToken>()))
             .ReturnsAsync([new IssuedXrayClientLink { CommonName = "vless-cn", VpnServerId = 9, ExternalId = "ext-x" }]);
 
-        var controller = new VpnDnsQueryController(queryService.Object, issued.Object, issuedXray.Object);
+        var controller = new VpnDnsQueryController(queryService.Object, issued.Object, issuedXray.Object, DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
         controller.ControllerContext = AdminContext();
 
         await controller.Search(
@@ -126,7 +126,7 @@ public class VpnDnsQueryControllerTests
     public async Task TopDomains_ReturnsAggregatedRows()
     {
         var queryService = new Mock<IVpnDnsQueryLogQueryService>();
-        queryService.Setup(x => x.GetTopDomainsAsync(It.IsAny<GetVpnDnsTopDomainsRequest>(), It.IsAny<CancellationToken>()))
+        queryService.Setup(x => x.GetTopDomainsAsync(It.IsAny<GetVpnDnsTopDomainsRequest>(), It.IsAny<CancellationToken>(), It.IsAny<IReadOnlyCollection<int>?>()))
             .ReturnsAsync(new List<DataGateMonitor.SharedModels.DataGateMonitor.VpnDnsQuery.Dto.VpnDnsTopDomainDto>
             {
                 new()
@@ -189,7 +189,7 @@ public class VpnDnsQueryControllerTests
                 }
             ]);
 
-        var controller = new VpnDnsQueryController(queryService.Object, issued.Object, issuedXray.Object);
+        var controller = new VpnDnsQueryController(queryService.Object, issued.Object, issuedXray.Object, DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
         controller.ControllerContext = AdminContext();
 
         var result = await controller.ProfileSummary(
@@ -246,7 +246,7 @@ public class VpnDnsQueryControllerTests
                 }
             ]);
 
-        var controller = new VpnDnsQueryController(queryService.Object, issued.Object, issuedXray.Object);
+        var controller = new VpnDnsQueryController(queryService.Object, issued.Object, issuedXray.Object, DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
         controller.ControllerContext = AdminContext();
 
         var result = await controller.ProfileSummary("ext-xray", vpnServerId: 11);
@@ -265,7 +265,7 @@ public class VpnDnsQueryControllerTests
             .ReturnsAsync([]);
         issuedXray.Setup(x => x.GetAllByExternalId(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
-        return new VpnDnsQueryController(queryService, issued.Object, issuedXray.Object);
+        return new VpnDnsQueryController(queryService, issued.Object, issuedXray.Object, DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
     }
 
     private static ControllerContext AdminContext() => new()

@@ -1,6 +1,7 @@
 using Mapster;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using DataGateMonitor.Services.VpnAccess;
 using DataGateMonitor.DataBase.Services.Query.VpnServerTable;
 using DataGateMonitor.DataBase.Services.Query.VpnServerTagTable;
 using DataGateMonitor.DataBase.Services.Query.QuotaPlanAllowedServerTable;
@@ -33,7 +34,8 @@ public class VpnServersV2Controller(
     IApiMemoryCacheService apiMemoryCacheService,
     IStatusCacheGenerationService statusCacheGenerationService,
     IConnectedClientsCounterStore connectedClientsCounterStore,
-    IVpnManagerUpdateStatusEnricher vpnManagerUpdateStatusEnricher) : BaseController
+    IVpnManagerUpdateStatusEnricher vpnManagerUpdateStatusEnricher,
+    IVpnServerAudienceService vpnServerAudienceService) : BaseController
 {
     private static readonly TimeSpan ServersListCacheTtl = TimeSpan.FromHours(1);
 
@@ -133,6 +135,7 @@ public class VpnServersV2Controller(
                 token);
             await VpnServerConnectedCountOverlay.ApplyAsync(result, connectedClientsCounterStore, token);
             await vpnManagerUpdateStatusEnricher.EnrichAsync(result, token);
+            result.ForEach(access.Audience.Redact);
             var response = new VpnServerWithStatusesV2Response();
             if (result.Count == 0)
                 return ApiResponse<VpnServerWithStatusesV2Response>.SuccessResponse(response);
@@ -186,7 +189,15 @@ public class VpnServersV2Controller(
         }
 
         if (cached.Data?.VpnServerWithStatuses is { Count: > 0 } statuses)
+        {
             await VpnServerConnectedCountOverlay.ApplyAsync(statuses, connectedClientsCounterStore, ct);
+            // The overlay puts live counters back, so redaction comes last.
+            foreach (var status in statuses.Where(s => access.Audience.HidesClientData(s.VpnServerResponses.VpnServer.Id)))
+            {
+                status.CountConnectedClients = 0;
+                status.CountSessions = 0;
+            }
+        }
 
         return Ok(cached);
     }
@@ -194,28 +205,32 @@ public class VpnServersV2Controller(
     /// <returns>Privileged: unrestricted. Non-privileged with a plan: the plan ids plus the user's personal rules. Missing user id: <c>HasUserContext</c> false.</returns>
     private async Task<ServerAccess> ResolveAccessibleServerIdsAsync(CancellationToken ct)
     {
+        var audience = await vpnServerAudienceService.GetAsync(User, ct);
         if (HttpUserContext.IsPrivileged(User))
-            return new ServerAccess(null, null, UserVpnServerAccessOverrides.None, true);
+            return new ServerAccess(null, null, UserVpnServerAccessOverrides.None.Blocking(audience.HiddenServerIds), true, audience);
         if (!HttpUserContext.TryGetUserId(User, out var userId))
-            return new ServerAccess(null, null, UserVpnServerAccessOverrides.None, false);
+            return new ServerAccess(null, null, UserVpnServerAccessOverrides.None, false, audience);
 
-        var overrides = await userVpnServerAccessRuleQueryService.GetOverridesByUserId(userId, ct);
+        var overrides = (await userVpnServerAccessRuleQueryService.GetOverridesByUserId(userId, ct))
+            .Blocking(audience.HiddenServerIds);
         var uqp = await userQuotaPlanQueryService.GetActiveByUserId(userId, ct);
         if (uqp is null)
-            return new ServerAccess(null, null, overrides, true);
+            return new ServerAccess(null, null, overrides, true, audience);
 
         var set = await quotaPlanAllowedServerQueryService.GetVpnServerIdsByQuotaPlanId(uqp.QuotaPlanId, ct);
-        return new ServerAccess(set, uqp.QuotaPlanId, overrides, true);
+        return new ServerAccess(set, uqp.QuotaPlanId, overrides, true, audience);
     }
 
     private sealed record ServerAccess(
         HashSet<int>? PlanAllowedServerIds,
         int? RestrictToQuotaPlanId,
         UserVpnServerAccessOverrides Overrides,
-        bool HasUserContext)
+        bool HasUserContext,
+        VpnServerAudience Audience)
     {
         public string CacheScopeKey =>
-            (RestrictToQuotaPlanId is int planId ? $"plan:{planId}" : "all") + Overrides.CacheScopeSuffix;
+            (RestrictToQuotaPlanId is int planId ? $"plan:{planId}" : "all")
+            + Overrides.CacheScopeSuffix + Audience.CacheScopeSuffix;
 
         public bool IsAccessible(int vpnServerId) =>
             Overrides.Allows(vpnServerId, PlanAllowedServerIds is null || PlanAllowedServerIds.Contains(vpnServerId));

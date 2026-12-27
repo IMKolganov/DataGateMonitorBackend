@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using DataGateMonitor.Services.VpnAccess;
 using DataGateMonitor.Services.Api.Auth.Handlers.Interfaces;
 using DataGateMonitor.Services.Api.Interfaces;
 using DataGateMonitor.Services.Api.Privacy;
@@ -14,7 +15,8 @@ namespace DataGateMonitor.Controllers;
 [Authorize]
 public class VpnServerStatisticsController(
     IVpnServerStatisticsService vpnServerStatisticsService,
-    IVpnServerAccessQueryService vpnServerAccessQueryService) : BaseController
+    IVpnServerAccessQueryService vpnServerAccessQueryService,
+    IVpnServerAudienceService vpnServerAudienceService) : BaseController
 {
     [HttpGet("get/{vpnServerId:int}")]
     public async Task<ActionResult<ApiResponse<TrafficByClientsResponse>>> GetClientTrafficStats(
@@ -23,6 +25,11 @@ public class VpnServerStatisticsController(
         if (await VpnServerAuthorizationHelper.RequireVpnServerAccessOrForbidAsync<TrafficByClientsResponse>(
                 User, vpnServerAccessQueryService, request.VpnServerId, ct) is { } deny)
             return deny;
+
+        var audience = await vpnServerAudienceService.GetAsync(User, ct);
+        if (audience.HidesClientData(request.VpnServerId))
+            return Ok(ApiResponse<TrafficByClientsResponse>.SuccessResponse(
+                new TrafficByClientsResponse { ClientTraffics = [] }));
 
         var result =
             await vpnServerStatisticsService.GetTrafficGroupedByClientAsync(request.VpnServerId, ct);

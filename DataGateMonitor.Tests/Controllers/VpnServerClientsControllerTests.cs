@@ -55,7 +55,7 @@ public class VpnServerClientsControllerTests
             _issuedOvpnFileQuery.Object,
             _userQuery.Object,
             _disconnectExecutor.Object,
-            _enrichment.Object);
+            _enrichment.Object, DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
 
         _controller.ControllerContext = new ControllerContext
         {

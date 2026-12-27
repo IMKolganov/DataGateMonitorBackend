@@ -395,7 +395,7 @@ public class XrayClientLinkServiceTests
             new Mock<IUserQuotaPlanQueryService>(MockBehavior.Loose).Object,
             new Mock<IQuotaPlanAllowedServerQueryService>(MockBehavior.Loose).Object,
             new Mock<IUserVpnServerAccessRuleQueryService>(MockBehavior.Loose).Object,
-            new Mock<IUserQueryService>(MockBehavior.Loose).Object);
+            new Mock<IUserQueryService>(MockBehavior.Loose).Object, Mock.Of<DataGateMonitor.DataBase.Services.Query.VpnServerTable.IVpnServerQueryService>());
 
         return new XrayClientLinkService(
             micro.Object,

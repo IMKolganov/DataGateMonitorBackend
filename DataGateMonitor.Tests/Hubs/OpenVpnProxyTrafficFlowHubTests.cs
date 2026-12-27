@@ -69,7 +69,7 @@ public class OpenVpnProxyTrafficFlowHubTests
             .Verifiable();
 
         var logger = new Mock<ILogger<OpenVpnProxyTrafficFlowHub>>();
-        var hub = new OpenVpnProxyTrafficFlowHub(logger.Object)
+        var hub = new OpenVpnProxyTrafficFlowHub(logger.Object, DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted())
         {
             Context = ctx,
             Groups = groups.Object
@@ -88,7 +88,7 @@ public class OpenVpnProxyTrafficFlowHubTests
 
         var groups = new Mock<IGroupManager>();
         var logger = new Mock<ILogger<OpenVpnProxyTrafficFlowHub>>();
-        var hub = new OpenVpnProxyTrafficFlowHub(logger.Object)
+        var hub = new OpenVpnProxyTrafficFlowHub(logger.Object, DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted())
         {
             Context = ctx,
             Groups = groups.Object
@@ -112,7 +112,7 @@ public class OpenVpnProxyTrafficFlowHubTests
             .Verifiable();
 
         var logger = new Mock<ILogger<OpenVpnProxyTrafficFlowHub>>();
-        var hub = new OpenVpnProxyTrafficFlowHub(logger.Object)
+        var hub = new OpenVpnProxyTrafficFlowHub(logger.Object, DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted())
         {
             Context = ctx,
             Groups = groups.Object

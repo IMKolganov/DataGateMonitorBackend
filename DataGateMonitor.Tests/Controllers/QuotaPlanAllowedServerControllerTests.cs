@@ -21,7 +21,7 @@ public class QuotaPlanAllowedServerControllerTests
 
     public QuotaPlanAllowedServerControllerTests()
     {
-        _controller = new QuotaPlanAllowedServerController(_service.Object, _userQuotaPlanQuery.Object);
+        _controller = new QuotaPlanAllowedServerController(_service.Object, _userQuotaPlanQuery.Object, DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted());
     }
 
     private static void SetRole(QuotaPlanAllowedServerController controller, string role)
