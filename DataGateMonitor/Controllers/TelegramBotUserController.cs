@@ -1,6 +1,8 @@
-﻿using Mapster;
+﻿using System.Security.Cryptography;
+using Mapster;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 using DataGateMonitor.Services.TelegramBot.Interfaces;
 using DataGateMonitor.SharedModels.Responses;
 using DataGateMonitor.SharedModels.DataGateMonitor.TelegramBotUser.Requests;
@@ -93,7 +95,12 @@ public class TelegramBotUserController(
         var image = await telegramBotUserProfilePhotoService.GetImageByTelegramIdAsync(telegramId, cancellationToken);
         if (image is null)
             return NotFound();
-        return File(image.Value.Bytes, image.Value.MimeType);
+
+        // Avatar lists request dozens of photos per page view: let the browser reuse them,
+        // and answer revalidation with 304 (handled by the file result via the ETag).
+        Response.Headers.CacheControl = "private, max-age=3600";
+        var etag = new EntityTagHeaderValue($"\"{Convert.ToHexString(SHA256.HashData(image.Value.Bytes))}\"");
+        return File(image.Value.Bytes, image.Value.MimeType, lastModified: null, entityTag: etag);
     }
 
     [HttpPost("block")]

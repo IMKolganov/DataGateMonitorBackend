@@ -9,45 +9,49 @@ public class AdminIdleSessionTrackerTests
     private static AdminIdleSessionTracker CreateSut(int minutes = 15)
     {
         var provider = new Mock<IAdminIdleTimeoutProvider>();
-        provider.Setup(p => p.GetMinutes()).Returns(minutes);
         provider.Setup(p => p.GetMinutesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(minutes);
         return new AdminIdleSessionTracker(provider.Object, new MemoryCache(new MemoryCacheOptions()));
     }
 
     [Fact]
-    public void IsExpired_WhenUserIdInvalid_ReturnsTrue()
+    public async Task IsExpired_WhenUserIdInvalid_ReturnsTrue()
     {
-        Assert.True(CreateSut().IsExpired(0));
+        Assert.True(await CreateSut().IsExpiredAsync(0));
     }
 
     [Fact]
-    public void IsExpired_WhenNeverTouched_ReturnsTrue()
+    public async Task IsExpired_WhenNeverTouched_ReturnsTrue()
     {
-        Assert.True(CreateSut().IsExpired(7));
+        Assert.True(await CreateSut().IsExpiredAsync(7));
     }
 
     [Fact]
-    public void Touch_ThenIsExpired_ReturnsFalse()
+    public async Task Touch_ThenIsExpired_ReturnsFalse()
     {
         var sut = CreateSut();
         sut.Touch(42);
-        Assert.False(sut.IsExpired(42));
+        Assert.False(await sut.IsExpiredAsync(42));
     }
 
     [Fact]
-    public void IdleTimeout_UsesProviderMinutes()
+    public void Touch_DoesNotResolveTimeout()
     {
-        Assert.Equal(TimeSpan.FromMinutes(12), CreateSut(12).IdleTimeout);
+        var provider = new Mock<IAdminIdleTimeoutProvider>(MockBehavior.Strict);
+        var sut = new AdminIdleSessionTracker(provider.Object, new MemoryCache(new MemoryCacheOptions()));
+
+        sut.Touch(42);
+
+        provider.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public void Clear_MakesSessionExpiredAgain()
+    public async Task Clear_MakesSessionExpiredAgain()
     {
         var sut = CreateSut();
         sut.Touch(9);
-        Assert.False(sut.IsExpired(9));
+        Assert.False(await sut.IsExpiredAsync(9));
         sut.Clear(9);
-        Assert.True(sut.IsExpired(9));
+        Assert.True(await sut.IsExpiredAsync(9));
     }
 
     [Fact]
