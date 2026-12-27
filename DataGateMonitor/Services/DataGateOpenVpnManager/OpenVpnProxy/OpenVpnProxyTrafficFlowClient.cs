@@ -7,6 +7,7 @@ using DataGateMonitor.Serialization;
 using DataGateMonitor.Services.Api.Auth.Registers.Interfaces;
 using DataGateMonitor.Services.DataGateOpenVpnManager.OpenVpnProxy.Hubs;
 using DataGateMonitor.Services.DataGateOpenVpnManager.OpenVpnProxy.Hubs.Interfaces;
+using DataGateMonitor.SharedModels.Enums;
 
 namespace DataGateMonitor.Services.DataGateOpenVpnManager.OpenVpnProxy;
 
@@ -83,7 +84,8 @@ public sealed class OpenVpnProxyTrafficFlowClient(
                 _connection = _hubFactory.Create(
                     fullUrl,
                     () => Task.FromResult<string?>(tokenService.GenerateToken(
-                        "vpn-cert-issuer", "cert-create", "backend", "DataGateOpenVpnManager")));
+                        "vpn-cert-issuer", "cert-create", "backend",
+                        server.ServerType == VpnServerType.Xray ? "DataGateXRayManager" : "DataGateOpenVpnManager")));
 
                 if (!_handlersRegistered)
                 {
