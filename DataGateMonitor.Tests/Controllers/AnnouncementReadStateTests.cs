@@ -133,6 +133,20 @@ public sealed class AnnouncementReadStateTests : IDisposable
     }
 
     [Fact]
+    public async Task Only_Admins_Get_The_Number_Of_Readers()
+    {
+        await Mark(Alice, 1, 2);
+        await Mark(Bob, 1);
+        await Mark(Bob, 1);
+
+        var forAdmin = await List(30, "Admin");
+
+        Assert.Equal(new int?[] { 0, 1, 2 }, forAdmin.Select(i => i.ReadCount).ToArray());
+        Assert.All(await List(Alice), i => Assert.Null(i.ReadCount));
+        Assert.All(await List(null, "App"), i => Assert.Null(i.ReadCount));
+    }
+
+    [Fact]
     public async Task Unknown_Ids_Are_Ignored()
     {
         Assert.IsType<OkObjectResult>(await Mark(Alice, -1, 0, 2, 999));
