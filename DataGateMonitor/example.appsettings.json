@@ -50,6 +50,42 @@
   "ClientIdentity": {
     "Enforce": false
   },
+  "ClientDiagnostics": {
+    "Enabled": false,
+    "ConnectionReportsEnabled": true,
+    "FailureReportsEnabled": true,
+    "RequireHttps": true,
+    "AnonymousRateLimitRequests": 300,
+    "AuthenticatedRateLimitRequests": 120,
+    "RateLimitWindowSeconds": 60,
+    "Policy": {
+      "AutomaticFailoverEnabled": false,
+      "ManualSelectionFailoverEnabled": false,
+      "SuccessfulSessionSampleRate": 1.0
+    },
+    "Platforms": {
+      "Android": { "Enabled": true, "MinClientVersion": "1.0.18" }
+    },
+    "Retention": {
+      "CleanupEnabled": true,
+      "ReportRetentionDays": 30,
+      "AttemptRetentionDays": 30
+    },
+    "Availability": {
+      "ProviderRestrictionEnabled": false,
+      "SnapshotEnabled": true,
+      "SnapshotIntervalMinutes": 5,
+      "SnapshotHeartbeatHours": 6,
+      "ProbeStaleAfterMinutes": 60,
+      "HistoricalUnavailableShare": 0.5,
+      "MinHistoryCoverage": 0.5,
+      "CurrentFallbackWindowMinutes": 15
+    },
+    "Network": {
+      "AsnDatabasePath": "",
+      "MaxAttributionDelayMinutes": 5
+    }
+  },
   "WindowsCrashIngest": {
     "MaxPayloadBytes": 1048576,
     "RateLimitMaxRequests": 20,

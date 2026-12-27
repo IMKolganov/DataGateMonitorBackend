@@ -68,6 +68,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<PendingTrafficRewrite> PendingTrafficRewrites { get; set; } = null!;
     public DbSet<TvLoginSession> TvLoginSessions { get; set; } = null!;
     public DbSet<VpnServerDiscovery> VpnServerDiscoveries { get; set; } = null!;
+    public DbSet<ClientDiagnosticReport> ClientDiagnosticReports { get; set; } = null!;
+    public DbSet<ClientConnectionAttempt> ClientConnectionAttempts { get; set; } = null!;
+    public DbSet<ClientDiagnosticServerAvailabilitySnapshot> ClientDiagnosticServerAvailabilitySnapshots { get; set; } = null!;
 
     public DbSet<DeviceInstalledApp> DeviceInstalledApps { get; set; } = null!;
 
@@ -125,6 +128,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         modelBuilder.ApplyConfiguration(new PendingTrafficRewriteConfiguration());
         modelBuilder.ApplyConfiguration(new TvLoginSessionConfiguration());
         modelBuilder.ApplyConfiguration(new VpnServerDiscoveryConfiguration());
+        modelBuilder.ApplyConfiguration(new ClientDiagnosticReportConfiguration());
+        modelBuilder.ApplyConfiguration(new ClientConnectionAttemptConfiguration());
+        modelBuilder.ApplyConfiguration(new ClientDiagnosticServerAvailabilitySnapshotConfiguration());
     }
     
     private void UpdateTimestamps()
