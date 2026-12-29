@@ -1,4 +1,5 @@
 using DataGateMonitor.Services.Others;
+using DataGateMonitor.Services.Announcements;
 using DataGateMonitor.Services.Others.Notifications;
 using DataGateMonitor.Services.Others.Notifications.CertApiClient;
 using DataGateMonitor.Services.Others.Notifications.OvpnFileApi;
@@ -16,6 +17,7 @@ public static class NotificationConfiguration
     public static void ConfigureNotificationServices(this IServiceCollection services)
     {
         // Core service that depends on Dictionary<string, INotifier>
+        services.AddScoped<IAnnouncementService, AnnouncementService>();
         services.AddScoped<INotificationService, NotificationService>();
 
         // Catalog/facades

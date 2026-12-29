@@ -49,6 +49,7 @@ public class VpnServerServiceStatusLogPublicIpTests
         _statusQuery.Object,
         _ovpnConfig.Object,
         _publicIp.Object,
+        Mock.Of<DataGateMonitor.Services.Helpers.IVpnServerCoordinateBackfillService>(),
         _tx.Object,
         _users.Object,
         _serverCmd.Object,

@@ -26,6 +26,7 @@ using DataGateMonitor.Services.DataGateXRayManager.Events;
 using DataGateMonitor.Services.VpnAccess;
 using DataGateMonitor.Services.Api.MobileCrashIngest;
 using DataGateMonitor.Services.Api.WindowsCrashIngest;
+using DataGateMonitor.Services.ClientDiagnostics;
 using DataGateMonitor.Services.Cache;
 using DataGateMonitor.Services.StatusStreamLogs;
 using DataGateMonitor.Services.Performance;
@@ -153,6 +154,8 @@ public static class ServiceConfiguration
             services.AddHostedService<TrafficRewriteBackgroundService>();
             services.AddHostedService<FreeTierOpenVpnSessionEnforcementBackgroundService>();
             services.AddHostedService<FreeTierUnsubscribedVpnUsersDailyDigestBackgroundService>();
+            services.AddHostedService<ClientDiagnosticsRetentionBackgroundService>();
+            services.AddHostedService<ClientDiagnosticsAvailabilitySnapshotBackgroundService>();
         }
 
         services.AddScoped<IVpnEventLogService, VpnEventLogService>();
@@ -172,6 +175,7 @@ public static class ServiceConfiguration
         });
         services.AddScoped<IVpnNodePublicIpLookup, VpnNodePublicIpLookup>();
         services.AddScoped<IVpnServerCoordinateEnricher, VpnServerCoordinateEnricher>();
+        services.AddScoped<IVpnServerCoordinateBackfillService, VpnServerCoordinateBackfillService>();
         services.AddScoped<IVpnServerClientPresenceService, VpnServerClientPresenceService>();
 
         services.AddScoped<IUserService, UserService>();
@@ -202,6 +206,20 @@ public static class ServiceConfiguration
         services.AddScoped<IWindowsCrashIngestService, WindowsCrashIngestService>();
         services.AddSingleton<ICrashIngestRateLimiter, MemoryCrashIngestRateLimiter>();
         services.AddSingleton<ICrashIngestMetrics, CrashIngestMetrics>();
+
+        // Client diagnostics: independent of crash ingestion; inert unless ClientDiagnostics:Enabled=true.
+        services.Configure<ClientDiagnosticsOptions>(configuration.GetSection(ClientDiagnosticsOptions.SectionName));
+        services.AddSingleton<IClientDiagnosticsSettings, ClientDiagnosticsSettings>();
+        services.AddSingleton<IClientDiagnosticsRateLimiter, ClientDiagnosticsRateLimiter>();
+        services.AddSingleton<IClientDiagnosticsMetrics, ClientDiagnosticsMetrics>();
+        services.AddSingleton<IClientDiagnosticReportValidator, ClientDiagnosticReportValidator>();
+        services.AddSingleton<IClientDiagnosticsPolicyService, ClientDiagnosticsPolicyService>();
+        services.AddScoped<IClientNetworkAttributionResolver, GeoLiteClientNetworkAttributionResolver>();
+        services.AddScoped<IClientDiagnosticsIngestService, ClientDiagnosticsIngestService>();
+        services.AddScoped<IClientDiagnosticsAnalyticsService, ClientDiagnosticsAnalyticsService>();
+        services.AddScoped<IClientDiagnosticsRetentionService, ClientDiagnosticsRetentionService>();
+        services.AddScoped<IClientDiagnosticsAvailabilitySnapshotService, ClientDiagnosticsAvailabilitySnapshotService>();
+        services.AddSingleton<IClientDiagnosticsAsnLookup, MaxMindClientDiagnosticsAsnLookup>();
         
         #region DataGateOpenVpnManager
 
@@ -209,6 +227,7 @@ public static class ServiceConfiguration
         services.AddScoped<ICertApiClient, CertApiClient>();
         services.AddScoped<IOvpnFileApiClient, OvpnFileApiClient>();
         services.AddScoped<IVpnServerQuotaPlanAccessGuard, VpnServerQuotaPlanAccessGuard>();
+        services.AddScoped<IVpnServerAudienceService, VpnServerAudienceService>();
         services.AddScoped<IOvpnFileApiService, OvpnFileApiService>();
         services.AddScoped<IXrayClientLinkMicroserviceClient, XrayClientLinkMicroserviceClient>();
         services.AddScoped<IXrayClientLinkService, XrayClientLinkService>();

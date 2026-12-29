@@ -92,6 +92,60 @@ public class VpnServerEventLogQueryService(IQueryService<VpnServerEventLog, int>
             .ToListAsync(ct);
     }
 
+    public async Task<List<VpnServerEventLog>> GetLatestClientVersionEventsAsync(
+        IReadOnlyCollection<(int VpnServerId, string CommonName)> pairs,
+        DateTimeOffset? until,
+        CancellationToken ct)
+    {
+        if (pairs.Count == 0)
+            return [];
+
+        var serverIds = pairs.Select(p => p.VpnServerId).Distinct().ToList();
+        var commonNames = pairs.Select(p => p.CommonName).Distinct(StringComparer.Ordinal).ToList();
+
+        var events = q.Query()
+            .Where(x => serverIds.Contains(x.VpnServerId))
+            .Where(x => x.CommonName != null && commonNames.Contains(x.CommonName))
+            .Where(x => ConnectEventTypes.Contains(x.EventType))
+            .Where(x =>
+                (x.IvGuiVer != null && x.IvGuiVer != "")
+                || (x.IvVer != null && x.IvVer != ""));
+
+        if (until is { } to)
+        {
+            var toUtc = to.ToUniversalTime();
+            events = events.Where(x => x.EventTimeUtc <= toUtc);
+        }
+
+        var latestIds = events
+            .GroupBy(x => new { x.VpnServerId, x.CommonName })
+            .Select(g => g.Max(x => x.Id));
+
+        var rows = await events
+            .Where(x => latestIds.Contains(x.Id))
+            .AsNoTracking()
+            .ToListAsync(ct);
+
+        // The two IN filters also match mixed server/name combinations that were not asked for.
+        var wanted = pairs.ToHashSet();
+        return rows.Where(x => wanted.Contains((x.VpnServerId, x.CommonName!))).ToList();
+    }
+
+    public async Task<List<(string? IvVer, string? IvGuiVer)>> GetClientVersionStringsSinceAsync(
+        DateTimeOffset since,
+        CancellationToken ct)
+    {
+        var sinceUtc = since.ToUniversalTime();
+        var rows = await q.Query()
+            .Where(x => ConnectEventTypes.Contains(x.EventType))
+            .Where(x => x.EventTimeUtc >= sinceUtc)
+            .Select(x => new { x.IvVer, x.IvGuiVer })
+            .Distinct()
+            .ToListAsync(ct);
+
+        return rows.Select(x => (x.IvVer, x.IvGuiVer)).ToList();
+    }
+
     public async Task<IPagedResult<VpnServerEventLog>> GetPage(int page, int pageSize, CancellationToken ct)
         => await q.Page(page, pageSize, ct: ct);
 }

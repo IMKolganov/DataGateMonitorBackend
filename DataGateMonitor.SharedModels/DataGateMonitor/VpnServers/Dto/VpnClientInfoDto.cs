@@ -1,5 +1,7 @@
 using System;
 
+using DataGateMonitor.SharedModels.DataGateMonitor.VpnServerClients.Dto;
+
 namespace DataGateMonitor.SharedModels.DataGateMonitor.VpnServers.Dto;
 
 public class VpnClientInfoDto
@@ -43,4 +45,10 @@ public class VpnClientInfoDto
 	public double? Longitude { get; set; }
 
 	public bool IsConnected { get; set; }
+
+	/// <summary>Client apps from connect events. Filled for privileged callers only.</summary>
+	public List<ClientAppInfoDto> ClientApps { get; set; } = [];
+
+	/// <summary>Active quota plan of the user. Filled for privileged callers only.</summary>
+	public string? QuotaPlanName { get; set; }
 }

@@ -23,6 +23,7 @@ public class XrayVpnServerStatusLogServicePublicIpTests
         _logger.Object,
         _config.Object,
         _publicIp.Object,
+        Mock.Of<DataGateMonitor.Services.Helpers.IVpnServerCoordinateBackfillService>(),
         _statusQuery.Object,
         _statusCmd.Object);
 

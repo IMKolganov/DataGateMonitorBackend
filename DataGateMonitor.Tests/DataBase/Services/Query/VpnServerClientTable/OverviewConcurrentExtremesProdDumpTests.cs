@@ -62,6 +62,8 @@ public class OverviewConcurrentExtremesProdDumpTests
     public void ProdDump_2026_09_29_IncompleteDay_ZeroFill_Would_Pull_Low_To_Zero()
     {
         Skip.IfNot(CanQueryDump(), "Docker container datagate-dump-pg is not available / empty.");
+        // The expected numbers describe the dump taken partway through that day, not any later one.
+        Skip.IfNot(DumpEndsOn("2026-09-29"), "The local dump is not the 2026-09-29 snapshot.");
 
         const string sql = """
             WITH bounds AS (
@@ -130,6 +132,13 @@ public class OverviewConcurrentExtremesProdDumpTests
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(l => !string.IsNullOrWhiteSpace(l))
             .ToList();
+    }
+
+    private static bool DumpEndsOn(string utcDate)
+    {
+        var lines = ExecutePsql(
+            """SELECT to_char(MAX("MeasuredAt") AT TIME ZONE 'UTC', 'YYYY-MM-DD') FROM xgb_dashopnvpn."VpnServerClientTraffics";""");
+        return lines.Count > 0 && lines[0].Trim() == utcDate;
     }
 
     private static bool CanQueryDump()

@@ -82,7 +82,7 @@ public class TokenServiceIdleAndRoleTests
 
         var idleTracker = new Mock<IAdminIdleSessionTracker>();
         var idleTimeout = new Mock<IAdminIdleTimeoutProvider>();
-        idleTimeout.Setup(p => p.GetMinutes()).Returns(15);
+        idleTimeout.Setup(p => p.GetMinutesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(15);
         idleTimeout.Setup(p => p.GetMinutesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(15);
 
         var sut = new TokenService(
@@ -144,7 +144,7 @@ public class TokenServiceIdleAndRoleTests
         Assert.Equal(SystemRoles.AdminName, ReadRoleClaim(pair.AccessToken));
         Assert.True(HasIdleClaim(pair.AccessToken));
         bundle.IdleTracker.Verify(t => t.Touch(1), Times.Once);
-        bundle.IdleTracker.Verify(t => t.IsExpired(It.IsAny<int>()), Times.Never);
+        bundle.IdleTracker.Verify(t => t.IsExpiredAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public class TokenServiceIdleAndRoleTests
         Assert.Equal(SystemRoles.VpnUserName, ReadRoleClaim(pair.AccessToken));
         Assert.False(HasIdleClaim(pair.AccessToken));
         bundle.IdleTracker.Verify(t => t.Touch(It.IsAny<int>()), Times.Never);
-        bundle.IdleTracker.Verify(t => t.IsExpired(It.IsAny<int>()), Times.Never);
+        bundle.IdleTracker.Verify(t => t.IsExpiredAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -167,13 +167,13 @@ public class TokenServiceIdleAndRoleTests
         var user = new User { Id = 2, DisplayName = "Admin", IsBlocked = false };
         var bundle = CreateBundle(user, SystemRoles.AdminName);
         StubValidRefreshToken(bundle, user.Id);
-        bundle.IdleTracker.Setup(t => t.IsExpired(2)).Returns(true);
+        bundle.IdleTracker.Setup(t => t.IsExpiredAsync(2, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var ex = await Assert.ThrowsAsync<UnauthorizedAccessException>(
             () => bundle.Sut.RefreshAsync("client-refresh-token", null, "ua", CancellationToken.None));
 
         Assert.Contains("inactivity", ex.Message, StringComparison.OrdinalIgnoreCase);
-        bundle.IdleTracker.Verify(t => t.IsExpired(2), Times.Once);
+        bundle.IdleTracker.Verify(t => t.IsExpiredAsync(2, It.IsAny<CancellationToken>()), Times.Once);
         bundle.IdleTracker.Verify(t => t.Touch(It.IsAny<int>()), Times.Never);
     }
 
@@ -183,13 +183,13 @@ public class TokenServiceIdleAndRoleTests
         var user = new User { Id = 3, DisplayName = "Admin", IsBlocked = false };
         var bundle = CreateBundle(user, SystemRoles.AdminName);
         StubValidRefreshToken(bundle, user.Id);
-        bundle.IdleTracker.Setup(t => t.IsExpired(3)).Returns(false);
+        bundle.IdleTracker.Setup(t => t.IsExpiredAsync(3, It.IsAny<CancellationToken>())).ReturnsAsync(false);
 
         var pair = await bundle.Sut.RefreshAsync("client-refresh-token", null, "ua", CancellationToken.None);
 
         Assert.False(string.IsNullOrWhiteSpace(pair.AccessToken));
         Assert.True(HasIdleClaim(pair.AccessToken));
-        bundle.IdleTracker.Verify(t => t.IsExpired(3), Times.Once);
+        bundle.IdleTracker.Verify(t => t.IsExpiredAsync(3, It.IsAny<CancellationToken>()), Times.Once);
         bundle.IdleTracker.Verify(t => t.Touch(3), Times.Once);
     }
 
@@ -200,14 +200,14 @@ public class TokenServiceIdleAndRoleTests
         var bundle = CreateBundle(user, SystemRoles.VpnUserName);
         StubValidRefreshToken(bundle, user.Id);
         // If idle were incorrectly applied, this would fail the refresh.
-        bundle.IdleTracker.Setup(t => t.IsExpired(11)).Returns(true);
+        bundle.IdleTracker.Setup(t => t.IsExpiredAsync(11, It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
         var pair = await bundle.Sut.RefreshAsync("client-refresh-token", null, "DataGateVPN/iOS", CancellationToken.None);
 
         Assert.False(string.IsNullOrWhiteSpace(pair.AccessToken));
         Assert.Equal(SystemRoles.VpnUserName, ReadRoleClaim(pair.AccessToken));
         Assert.False(HasIdleClaim(pair.AccessToken));
-        bundle.IdleTracker.Verify(t => t.IsExpired(It.IsAny<int>()), Times.Never);
+        bundle.IdleTracker.Verify(t => t.IsExpiredAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
         bundle.IdleTracker.Verify(t => t.Touch(It.IsAny<int>()), Times.Never);
     }
 }

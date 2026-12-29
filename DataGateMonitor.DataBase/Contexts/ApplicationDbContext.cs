@@ -45,6 +45,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<VpnServerPiHoleConfig> VpnServerPiHoleConfigs { get; set; } = null!;
     public DbSet<VpnServerClientTraffic> VpnServerClientTraffics { get; set; } = null!;
     public DbSet<VpnServerClientTrafficDaily> VpnServerClientTrafficDailies { get; set; } = null!;
+    public DbSet<Announcement> Announcements { get; set; } = null!;
+    public DbSet<AnnouncementRead> AnnouncementReads { get; set; } = null!;
     public DbSet<Notification> Notifications { get; set; } = null!;
     public DbSet<NotificationRecipient> NotificationRecipients { get; set; } = null!;
     public DbSet<User> Users { get; set; } = null!;
@@ -68,11 +70,20 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<PendingTrafficRewrite> PendingTrafficRewrites { get; set; } = null!;
     public DbSet<TvLoginSession> TvLoginSessions { get; set; } = null!;
     public DbSet<VpnServerDiscovery> VpnServerDiscoveries { get; set; } = null!;
+    public DbSet<ClientDiagnosticReport> ClientDiagnosticReports { get; set; } = null!;
+    public DbSet<ClientConnectionAttempt> ClientConnectionAttempts { get; set; } = null!;
+    public DbSet<ClientDiagnosticServerAvailabilitySnapshot> ClientDiagnosticServerAvailabilitySnapshots { get; set; } = null!;
+
+    public DbSet<DeviceInstalledApp> DeviceInstalledApps { get; set; } = null!;
+
+    public DbSet<RecommendedBypassApp> RecommendedBypassApps { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(_defaultSchema);
         base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfiguration(new AnnouncementConfiguration());
+        modelBuilder.ApplyConfiguration(new AnnouncementReadConfiguration());
         modelBuilder.ApplyConfiguration(new VpnServerStatusLogConfiguration());
         modelBuilder.ApplyConfiguration(new VpnServerClientConfiguration());
         modelBuilder.ApplyConfiguration(new VpnServerConfiguration());
@@ -116,12 +127,17 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         modelBuilder.ApplyConfiguration(new RoleConfiguration());
         modelBuilder.ApplyConfiguration(new UserRoleConfiguration());
         modelBuilder.ApplyConfiguration(new DeviceConfiguration());
+        modelBuilder.ApplyConfiguration(new DeviceInstalledAppConfiguration());
+        modelBuilder.ApplyConfiguration(new RecommendedBypassAppConfiguration());
         modelBuilder.ApplyConfiguration(new UserRefreshTokenConfiguration());
         modelBuilder.ApplyConfiguration(new UserPasswordHistoryConfiguration());
         modelBuilder.ApplyConfiguration(new FreeTierDisconnectLogConfiguration());
         modelBuilder.ApplyConfiguration(new PendingTrafficRewriteConfiguration());
         modelBuilder.ApplyConfiguration(new TvLoginSessionConfiguration());
         modelBuilder.ApplyConfiguration(new VpnServerDiscoveryConfiguration());
+        modelBuilder.ApplyConfiguration(new ClientDiagnosticReportConfiguration());
+        modelBuilder.ApplyConfiguration(new ClientConnectionAttemptConfiguration());
+        modelBuilder.ApplyConfiguration(new ClientDiagnosticServerAvailabilitySnapshotConfiguration());
     }
     
     private void UpdateTimestamps()

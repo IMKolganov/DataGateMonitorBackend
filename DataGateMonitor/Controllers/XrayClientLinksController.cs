@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using DataGateMonitor.DataBase.Services.Query.QuotaPlanAllowedServerTable;
 using DataGateMonitor.DataBase.Services.Query.UserQuotaPlanTable;
 using DataGateMonitor.Services.Api.Auth.Handlers.Interfaces;
+using DataGateMonitor.Services.Api.IssuedFiles;
 using DataGateMonitor.Services.DataGateXRayManager.ClientLinks;
 using DataGateMonitor.SharedModels.DataGateMonitor.OpenVpnFiles.Requests;
 using DataGateMonitor.SharedModels.DataGateMonitor.OpenVpnFiles.Responses;
@@ -26,7 +27,8 @@ public class XrayClientLinksController(
     ILogger<XrayClientLinksController> logger,
     IUserQuotaPlanQueryService userQuotaPlanQueryService,
     IQuotaPlanAllowedServerQueryService quotaPlanAllowedServerQueryService,
-    IVpnServerAccessQueryService vpnServerAccessQueryService) : BaseController
+    IVpnServerAccessQueryService vpnServerAccessQueryService,
+    IIssuedFileAccessGuard issuedFileAccessGuard) : BaseController
 {
     [HttpGet("by-token/{token}")]
     public async Task<ActionResult<ApiResponse<OvpnFileResponse>>> GetByToken(
@@ -58,9 +60,12 @@ public class XrayClientLinksController(
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
 
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+
         try
         {
             var result = await xrayClientLinkService.GetAllByVpnServerId(request.VpnServerId, cancellationToken);
+            result = scope.Filter(result);
             return Ok(ApiResponse<OvpnFilesResponse>.SuccessResponse(result.Adapt<OvpnFilesResponse>()));
         }
         catch (Exception ex)
@@ -78,10 +83,15 @@ public class XrayClientLinksController(
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
 
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!scope.OwnsExternalId(request.ExternalId))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<OvpnFilesResponse>();
+
         try
         {
             var result = await xrayClientLinkService.GetAllByExternalIdAndVpnServerId(
                 request.VpnServerId, request.ExternalId, cancellationToken);
+            result = scope.Filter(result);
             return Ok(ApiResponse<OvpnFilesResponse>.SuccessResponse(result.Adapt<OvpnFilesResponse>()));
         }
         catch (Exception ex)
@@ -100,10 +110,13 @@ public class XrayClientLinksController(
                 User, vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
 
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+
         try
         {
             var result = await xrayClientLinkService.GetAllByVpnServerIdWithToken(
                 request.VpnServerId, cancellationToken);
+            result = scope.FilterWithTokens(result);
             return Ok(ApiResponse<OvpnFilesWithTokensResponse>.SuccessResponse(
                 result.Adapt<OvpnFilesWithTokensResponse>()));
         }
@@ -123,10 +136,15 @@ public class XrayClientLinksController(
                 User, vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
 
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!scope.OwnsExternalId(request.ExternalId))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<OvpnFilesWithTokensResponse>();
+
         try
         {
             var result = await xrayClientLinkService.GetAllByExternalIdAndVpnServerIdWithToken(
                 request.VpnServerId, request.ExternalId, cancellationToken);
+            result = scope.FilterWithTokens(result);
             return Ok(ApiResponse<OvpnFilesWithTokensResponse>.SuccessResponse(
                 result.Adapt<OvpnFilesWithTokensResponse>()));
         }
@@ -142,9 +160,14 @@ public class XrayClientLinksController(
     public async Task<ActionResult<ApiResponse<OvpnFilesResponse>>> GetFiles(
         [FromRoute] ByExternalIdRequest request, CancellationToken cancellationToken)
     {
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!scope.OwnsExternalId(request.ExternalId))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<OvpnFilesResponse>();
+
         try
         {
             var result = await xrayClientLinkService.GetAllByExternalId(request.ExternalId, cancellationToken);
+            result = scope.Filter(result);
             result = await XrayClientLinkQuotaFilter.FilterForCurrentUserAsync(
                 User, userQuotaPlanQueryService, quotaPlanAllowedServerQueryService, result, cancellationToken);
             return Ok(ApiResponse<OvpnFilesResponse>.SuccessResponse(result.Adapt<OvpnFilesResponse>()));
@@ -209,6 +232,11 @@ public class XrayClientLinksController(
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
 
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!await issuedFileAccessGuard.CanAccessXrayLinkAsync(scope, request.VpnServerId, request.OvpnFileId, request.CommonName,
+                cancellationToken))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<OvpnFileResponse>();
+
         try
         {
             var result = await xrayClientLinkService.RevokeClientLink(
@@ -231,6 +259,11 @@ public class XrayClientLinksController(
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
 
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!await issuedFileAccessGuard.CanAccessXrayLinkAsync(scope, request.VpnServerId, request.IssuedOvpnFileId, null,
+                cancellationToken))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<DownloadFileResponse>();
+
         try
         {
             var content = await xrayClientLinkService.DownloadClientLink(
@@ -252,6 +285,11 @@ public class XrayClientLinksController(
         if (await VpnServerAuthorizationHelper.RequireVpnServerAccessOrForbidAsync<DownloadFileResponse>(User,
                 vpnServerAccessQueryService, request.VpnServerId, cancellationToken) is { } deny)
             return deny;
+
+        var scope = await issuedFileAccessGuard.GetScopeAsync(User, cancellationToken);
+        if (!await issuedFileAccessGuard.CanAccessXrayLinkAsync(scope, request.VpnServerId, null, request.CommonName,
+                cancellationToken))
+            return IssuedFileAuthorizationHelper.ForbidNotOwner<DownloadFileResponse>();
 
         try
         {

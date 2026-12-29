@@ -1,4 +1,6 @@
+﻿using System.Security.Claims;
 using FluentAssertions;
+using Microsoft.AspNetCore.Http;
 using Mapster;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -472,6 +474,28 @@ public class OvpnFileApiServiceTests
         return identityLinkQuery;
     }
 
+    [Fact]
+    public async Task DownloadOvpnFileByCn_ForXrayServer_ErrorNamesTheCaller_OnOneLine()
+    {
+        var serverQuery = new Mock<IVpnServerQueryService>();
+        serverQuery.Setup(q => q.GetById(7, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new VpnServer { Id = 7, ServerName = "xray-node", ServerType = VpnServerType.Xray });
+        var httpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim(ClaimTypes.NameIdentifier, "42"), new Claim("externalId", "google-sub")], "test"))
+        };
+        httpContext.Request.Headers.UserAgent = "okhttp/4.9\r\nforged line";
+
+        var sut = CreateService(serverQuery: serverQuery, httpContext: httpContext);
+        var act = () => sut.DownloadOvpnFileByCn(
+            new DownloadFileByCnRequest { VpnServerId = 7, CommonName = "cn" }, CancellationToken.None);
+
+        (await act.Should().ThrowAsync<InvalidOperationException>())
+            .Which.Message.Should()
+            .EndWith("Caller: userId=42, externalId=google-sub, userAgent=okhttp/4.9  forged line.");
+    }
+
     private static OvpnFileApiService CreateService(
         Mock<IOvpnFileApiClient>? ovpnClient = null,
         Mock<IIssuedOvpnFileTokenQueryService>? tokenQuery = null,
@@ -483,7 +507,8 @@ public class OvpnFileApiServiceTests
         Mock<IQuotaPlanAllowedServerQueryService>? quotaPlanAllowedServerQuery = null,
         Mock<IUserQueryService>? userQuery = null,
         Mock<IVpnServerOvpnFileConfigQueryService>? configQuery = null,
-        Mock<ICommandService<IssuedOvpnFile, int>>? fileCommand = null)
+        Mock<ICommandService<IssuedOvpnFile, int>>? fileCommand = null,
+        HttpContext? httpContext = null)
     {
         ovpnClient ??= new Mock<IOvpnFileApiClient>(MockBehavior.Loose);
         var logger = Mock.Of<ILogger<OvpnFileApiService>>();
@@ -506,7 +531,7 @@ public class OvpnFileApiServiceTests
             userQuotaPlanQuery.Object,
             quotaPlanAllowedServerQuery.Object,
             new Mock<IUserVpnServerAccessRuleQueryService>(MockBehavior.Loose).Object,
-            userQuery.Object);
+            userQuery.Object, Mock.Of<DataGateMonitor.DataBase.Services.Query.VpnServerTable.IVpnServerQueryService>());
 
         return new OvpnFileApiService(
             ovpnClient.Object,
@@ -520,6 +545,7 @@ public class OvpnFileApiServiceTests
             fileCommand.Object,
             tokenCommand.Object,
             serverQuery.Object,
-            notification.Object);
+            notification.Object,
+            new HttpContextAccessor { HttpContext = httpContext });
     }
 }

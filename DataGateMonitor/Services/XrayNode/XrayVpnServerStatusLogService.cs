@@ -12,6 +12,7 @@ public sealed class XrayVpnServerStatusLogService(
     ILogger<XrayVpnServerStatusLogService> logger,
     IVpnServerOvpnFileConfigQueryService vpnServerOvpnFileConfigQueryService,
     IVpnNodePublicIpLookup vpnNodePublicIpLookup,
+    IVpnServerCoordinateBackfillService coordinateBackfillService,
     IVpnServerStatusLogQueryService vpnServerStatusLogQueryService,
     ICommandService<VpnServerStatusLog, int> vpnServerStatusLogCommandService) : IXrayVpnServerStatusLogService
 {
@@ -65,6 +66,7 @@ public sealed class XrayVpnServerStatusLogService(
             server.Id, cancellationToken);
         var nodePublicIp = await vpnNodePublicIpLookup.GetAsync(
             server.Id, VpnServerType.Xray, cancellationToken);
+        await coordinateBackfillService.TryBackfillAsync(server, nodePublicIp, cancellationToken);
         var remoteIp = VpnServerApiUrlHelper.ResolveReportedRemoteIp(
             nodePublicIp,
             ovpnConfig?.VpnServerIp,

@@ -61,13 +61,20 @@ public static class OverviewTrafficPostgresSql
         ];
     }
 
-    public static string BuildFilteredTrafficCte(string table, int? vpnServerId, string? externalId)
+    /// <param name="serversTable">
+    /// When set and no single server is asked for, samples of servers excluded from statistics are skipped.
+    /// </param>
+    public static string BuildFilteredTrafficCte(
+        string table, int? vpnServerId, string? externalId, string? serversTable = null)
     {
         var predicates = BuildEqualityAndRangePredicates(
             vpnServerId,
             externalId,
             measuredFromParam: "@from",
             measuredToExclusiveParam: "@to");
+
+        if (serversTable is not null && !vpnServerId.HasValue)
+            predicates += $"\n                     AND {NotExcludedFromStatisticsSql("t", serversTable)}";
 
         return $"""
                filtered AS (
@@ -129,6 +136,9 @@ public static class OverviewTrafficPostgresSql
         parts.Add($"""t."MeasuredAt" < {measuredToExclusiveParam}""");
         return string.Join("\n                     AND ", parts);
     }
+
+    public static string NotExcludedFromStatisticsSql(string alias, string serversTable)
+        => $"""{alias}."VpnServerId" NOT IN (SELECT s."Id" FROM {serversTable} s WHERE s."IsExcludedFromStatistics")""";
 
     public static string BucketStartSql(OverviewGrouping grouping)
     {

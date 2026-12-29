@@ -13,6 +13,7 @@ public class OpenVpnOverviewTotalsQueryTests
     {
         public TestDbContext(DbContextOptions<TestDbContext> options) : base(options) { }
         public DbSet<VpnServerClient> Clients => Set<VpnServerClient>();
+        public DbSet<VpnServer> Servers => Set<VpnServer>();
         public DbSet<VpnServerClientTraffic> Traffic => Set<VpnServerClientTraffic>();
         public DbSet<UserIdentityLink> IdentityLinks => Set<UserIdentityLink>();
     }
@@ -30,6 +31,8 @@ public class OpenVpnOverviewTotalsQueryTests
            .Returns(() => new TestQuery<VpnServerClientTraffic>(ctx.Traffic));
         uow.Setup(x => x.GetQuery<UserIdentityLink>())
            .Returns(() => new TestQuery<UserIdentityLink>(ctx.IdentityLinks));
+        uow.Setup(x => x.GetQuery<VpnServer>())
+           .Returns(() => new TestQuery<VpnServer>(ctx.Servers));
         return (uow, ctx);
     }
 

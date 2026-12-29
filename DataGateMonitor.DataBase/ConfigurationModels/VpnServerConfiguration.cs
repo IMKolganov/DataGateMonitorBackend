@@ -28,6 +28,10 @@ public class VpnServerConfiguration : BaseEntityConfiguration<VpnServer, int>
             .HasMaxLength(500);
         entity.Property(e => e.IsAvailabilityCheckEnabled)
             .HasDefaultValue(true);
+        entity.Property(e => e.IsAdminOnly)
+            .HasDefaultValue(false);
+        entity.Property(e => e.IsExcludedFromStatistics)
+            .HasDefaultValue(false);
         entity.Property(e => e.IsDefault);
         entity.Property(e => e.IsDisable);
 

@@ -100,6 +100,7 @@ public class VpnServerConnectedClientsCounterBehaviorTests
         _statusQuery.Object,
         _ovpnConfig.Object,
         _publicIp.Object,
+        Mock.Of<DataGateMonitor.Services.Helpers.IVpnServerCoordinateBackfillService>(),
         _tx.Object,
         _users.Object,
         _serverCmd.Object,
@@ -291,6 +292,7 @@ public class VpnServerConnectedClientsCounterBehaviorTests
         services.AddSingleton(serverCmd.Object);
         services.AddSingleton(presence.Object);
         services.AddSingleton(Mock.Of<IVpnServerConflogService>());
+        services.AddSingleton(Mock.Of<DataGateMonitor.Services.VpnManagerReleases.IVpnServerManagerVersionPersister>());
         var sp = services.BuildServiceProvider();
 
         var sut = new OpenVpnServerProcessor(Mock.Of<ILogger<OpenVpnServerProcessor>>(), sp);
@@ -343,6 +345,7 @@ public class VpnServerConnectedClientsCounterBehaviorTests
         services.AddSingleton(serverCmd.Object);
         services.AddSingleton(presence.Object);
         services.AddSingleton(statusLog.Object);
+        services.AddSingleton(Mock.Of<DataGateMonitor.Services.VpnManagerReleases.IVpnServerManagerVersionPersister>());
         var sp = services.BuildServiceProvider();
 
         var sut = new XrayServerProcessor(Mock.Of<ILogger<XrayServerProcessor>>(), sp);
@@ -392,6 +395,7 @@ public class VpnServerConnectedClientsCounterBehaviorTests
         services.AddSingleton(serverCmd.Object);
         services.AddSingleton<IVpnServerClientPresenceService>(realPresence);
         services.AddSingleton(Mock.Of<IVpnServerConflogService>());
+        services.AddSingleton(Mock.Of<DataGateMonitor.Services.VpnManagerReleases.IVpnServerManagerVersionPersister>());
         var sp = services.BuildServiceProvider();
 
         var sut = new OpenVpnServerProcessor(Mock.Of<ILogger<OpenVpnServerProcessor>>(), sp);

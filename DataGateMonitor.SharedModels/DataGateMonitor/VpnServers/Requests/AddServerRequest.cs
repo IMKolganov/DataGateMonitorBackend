@@ -33,4 +33,10 @@ public class AddServerRequest
 
     /// <summary>When true, background polling is disabled for this server after creation.</summary>
     public bool IsDisabled { get; set; }
+
+    /// <summary>Only dashboard admins see this server and may get profiles for it.</summary>
+    public bool IsAdminOnly { get; set; }
+
+    /// <summary>Service server: left out of all-server statistics; client data is shown to admins only.</summary>
+    public bool IsExcludedFromStatistics { get; set; }
 }

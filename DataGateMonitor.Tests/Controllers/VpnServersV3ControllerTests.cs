@@ -55,7 +55,7 @@ public class VpnServersV3ControllerTests
             _cache,
             _statusCacheGeneration.Object,
             Mock.Of<IConnectedClientsCounterStore>(),
-            new NoOpVpnManagerUpdateStatusEnricher())
+            new NoOpVpnManagerUpdateStatusEnricher(), DataGateMonitor.Tests.Helpers.TestAudience.Unrestricted())
         {
             ControllerContext = new ControllerContext
             {

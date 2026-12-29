@@ -53,6 +53,33 @@ public class UserMergeServiceRelatedDataTests
     }
 
     [Fact]
+    public async Task MovesAnnouncementReads_KeepingTheEarliestTime()
+    {
+        await using var harness = UserMergeServiceTestHarness.Create();
+        var (telegram, google) = await harness.SeedTelegramGooglePairAsync(TelegramExternalId, GoogleExternalId);
+        var early = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var late = early.AddDays(1);
+        for (var id = 1; id <= 4; id++)
+            harness.Context.Announcements.Add(new Announcement { Id = id, Title = "t", Message = "m" });
+        void Read(int userId, int announcementId, DateTimeOffset at) => harness.Context.AnnouncementReads.Add(
+            new AnnouncementRead { UserId = userId, AnnouncementId = announcementId, ReadAt = at });
+        Read(telegram.Id, 1, late);
+        Read(google.Id, 1, early);
+        Read(telegram.Id, 2, early);
+        Read(google.Id, 2, late);
+        Read(telegram.Id, 3, early);
+        Read(google.Id, 4, late);
+        await harness.Context.SaveChangesAsync();
+
+        await harness.MergeAsync(telegram, google);
+
+        var reads = await harness.Context.AnnouncementReads.AsNoTracking().OrderBy(r => r.AnnouncementId).ToListAsync();
+        Assert.All(reads, r => Assert.Equal(telegram.Id, r.UserId));
+        Assert.Equal([1, 2, 3, 4], reads.Select(r => r.AnnouncementId).ToArray());
+        Assert.Equal([early, early, early, late], reads.Select(r => r.ReadAt).ToArray());
+    }
+
+    [Fact]
     public async Task ReassignsPersonalAccessRules_ToSurvivor()
     {
         await using var harness = UserMergeServiceTestHarness.Create();

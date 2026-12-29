@@ -1,3 +1,4 @@
+using DataGateMonitor.Services.Mobile;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -75,9 +76,13 @@ public static class AuthServiceConfiguration
         });
 
         services.AddScoped<IVpnServerAccessQueryService, VpnServerAccessQueryService>();
+        services.AddScoped<DataGateMonitor.Services.Api.IssuedFiles.IIssuedFileAccessGuard, DataGateMonitor.Services.Api.IssuedFiles.IssuedFileAccessGuard>();
         services.AddScoped<IAuthorizationHandler, AdminOrOwnServerHandler>();
 
         services.AddScoped<IDeviceService, DeviceService>();
+        services.AddScoped<IInstalledAppsService, InstalledAppsService>();
+        services.AddScoped<IInstalledAppsReportService, InstalledAppsReportService>();
+        services.AddScoped<IRecommendedBypassAppsService, RecommendedBypassAppsService>();
 
         services.AddControllers(options =>
             {

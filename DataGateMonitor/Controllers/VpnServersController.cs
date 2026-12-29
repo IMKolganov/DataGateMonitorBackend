@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
+using DataGateMonitor.Services.VpnAccess;
 using DataGateMonitor.DataBase.Services.Query.VpnServerTable;
 using DataGateMonitor.DataBase.Services.Query.VpnServerTagTable;
 using DataGateMonitor.DataBase.Services.Query.VpnServerOvpnFileConfigTable;
@@ -45,7 +46,8 @@ public class VpnServersController(IVpnDataService vpnDataService,
     IVpnServerPostSetupService vpnServerPostSetupService,
     IConnectedClientsCounterStore connectedClientsCounterStore,
     IVpnServerOvpnFileConfigQueryService ovpnFileConfigQueryService,
-    IVpnManagerUpdateStatusEnricher vpnManagerUpdateStatusEnricher) : BaseController
+    IVpnManagerUpdateStatusEnricher vpnManagerUpdateStatusEnricher,
+    IVpnServerAudienceService vpnServerAudienceService) : BaseController
 {
     private static readonly TimeSpan ServersListCacheTtl = TimeSpan.FromHours(1);
 
@@ -78,6 +80,7 @@ public class VpnServersController(IVpnDataService vpnDataService,
                 includeDeleted, requireQuotaPlanAssignment: false, scope.RestrictToQuotaPlanId, scope.Overrides, token);
             await VpnServerConnectedCountOverlay.ApplyAsync(result, connectedClientsCounterStore, token);
             await vpnManagerUpdateStatusEnricher.EnrichAsync(result, token);
+            result.ForEach(scope.Audience.Redact);
 
             var baseResponse = new VpnServerWithStatusesResponse
             {
@@ -142,6 +145,7 @@ public class VpnServersController(IVpnDataService vpnDataService,
 
         var serverInfo = await openVpnServerOverviewQuery.GetVpnServerWithStatusAsync(request.VpnServerId, ct);
         await vpnManagerUpdateStatusEnricher.EnrichAsync([serverInfo], ct);
+        (await vpnServerAudienceService.GetAsync(User, ct)).Redact(serverInfo);
         var response = new VpnServerWithStatusResponse { VpnServerWithStatus = serverInfo };
         if (response.VpnServerWithStatus?.VpnServerResponses?.VpnServer != null)
             response.VpnServerWithStatus.VpnServerResponses.VpnServer.Tags = await openVpnServerTagQueryService.GetTagNamesByVpnServerId(request.VpnServerId, ct);
@@ -240,7 +244,8 @@ public class VpnServersController(IVpnDataService vpnDataService,
         [FromRoute] GetServerRequest request, CancellationToken ct)
     {
         var server = await openVpnServerQueryService.GetById(request.VpnServerId, ct);
-        if (server == null)
+        var audience = await vpnServerAudienceService.GetAsync(User, ct);
+        if (server == null || audience.IsHidden(request.VpnServerId))
             return NotFound(ApiResponse<VpnServerResponse>.ErrorResponse("VPN server not found."));
         var response = server.Adapt<VpnServerResponse>();
         response.VpnServer.Tags = await openVpnServerTagQueryService.GetTagNamesByVpnServerId(request.VpnServerId, ct);
@@ -384,11 +389,13 @@ public class VpnServersController(IVpnDataService vpnDataService,
     }
 
     [HttpGet("status")]
-    public ActionResult<ApiResponse<ServiceStatusesResponse>> GetStatus()
+    public async Task<ActionResult<ApiResponse<ServiceStatusesResponse>>> GetStatus(CancellationToken ct)
     {
+        var audience = await vpnServerAudienceService.GetAsync(User, ct);
         var serverStatuses = openVpnBackgroundService
             .GetStatus()
             .Select(kv => kv.Value.Adapt<ServiceStatusDto>())
+            .Where(status => !audience.IsHidden(status.VpnServerId))
             .ToList();
 
         var response = new ServiceStatusesResponse
@@ -417,7 +424,9 @@ public class VpnServersController(IVpnDataService vpnDataService,
         [FromQuery] int limit = 300,
         CancellationToken ct = default)
     {
-        var logs = await statusStreamLogStore.GetLatestAsync(limit, ct);
+        // Stored payloads are the admin view of every server.
+        var audience = await vpnServerAudienceService.GetAsync(User, ct);
+        var logs = audience.RestrictsAnything ? [] : await statusStreamLogStore.GetLatestAsync(limit, ct);
         var response = new StatusStreamLogsResponse
         {
             Logs = logs.Select(x => new StatusStreamLogEntryResponse
@@ -442,21 +451,26 @@ public class VpnServersController(IVpnDataService vpnDataService,
     /// <returns><c>null</c> when the token carries no user id; otherwise the quota plan and personal rules to filter by.</returns>
     private async Task<QuotaScope?> ResolveQuotaScopeAsync(CancellationToken ct)
     {
+        var audience = await vpnServerAudienceService.GetAsync(User, ct);
         if (HttpUserContext.IsPrivileged(User))
-            return new QuotaScope(null, UserVpnServerAccessOverrides.None);
+            return new QuotaScope(null, UserVpnServerAccessOverrides.None.Blocking(audience.HiddenServerIds), audience);
 
         if (!HttpUserContext.TryGetUserId(User, out var userId))
             return null;
 
         var overrides = await userVpnServerAccessRuleQueryService.GetOverridesByUserId(userId, ct);
         var uqp = await userQuotaPlanQueryService.GetActiveByUserId(userId, ct);
-        return new QuotaScope(uqp?.QuotaPlanId, overrides);
+        return new QuotaScope(uqp?.QuotaPlanId, overrides.Blocking(audience.HiddenServerIds), audience);
     }
 
-    private sealed record QuotaScope(int? RestrictToQuotaPlanId, UserVpnServerAccessOverrides Overrides)
+    private sealed record QuotaScope(
+        int? RestrictToQuotaPlanId,
+        UserVpnServerAccessOverrides Overrides,
+        VpnServerAudience Audience)
     {
         public string CacheScopeKey =>
-            (RestrictToQuotaPlanId is int planId ? $"plan:{planId}" : "all") + Overrides.CacheScopeSuffix;
+            (RestrictToQuotaPlanId is int planId ? $"plan:{planId}" : "all")
+            + Overrides.CacheScopeSuffix + Audience.CacheScopeSuffix;
     }
 
     private static VpnServerPostSetupStatusResponse ToPostSetupStatusResponse(PostSetupStatus status) =>

@@ -11,6 +11,58 @@ namespace DataGateMonitor.Tests.DataBase.Services.Query.VpnServerEventLogTable;
 public class VpnServerEventLogQueryServiceTests
 {
     [Fact]
+    public async Task GetLatestClientVersionEventsAsync_Returns_Latest_Per_Requested_Pair()
+    {
+        var t1 = new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero);
+        var t2 = new DateTimeOffset(2026, 6, 2, 10, 0, 0, TimeSpan.Zero);
+
+        await using var context = CreateContext();
+        context.VpnServerEventLogs.AddRange(
+            Event(1, "cn-a", "ClientConnected", "datagate_android_1.0.7", t1),
+            Event(2, "cn-a", "ClientConnected", "datagate_android_1.0.9", t2),
+            Event(3, "cn-a", "ClientConnected", null, t2),
+            Event(4, "cn-a", "ClientDisconnected", "datagate_android_9.9.9", t2),
+            Event(5, "cn-b", "ClientConnected", "datagate_android_1.0.1", t1));
+        await context.SaveChangesAsync();
+        var sut = CreateService(context);
+
+        var rows = await sut.GetLatestClientVersionEventsAsync([(75, "cn-a"), (76, "cn-b")], null, CancellationToken.None);
+        var untilFirst = await sut.GetLatestClientVersionEventsAsync([(75, "cn-a")], t1, CancellationToken.None);
+
+        Assert.Equal(2, Assert.Single(rows).Id);
+        Assert.Equal(1, Assert.Single(untilFirst).Id);
+        Assert.Empty(await sut.GetLatestClientVersionEventsAsync([], null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task GetClientVersionStringsSinceAsync_Returns_Distinct_Recent_Combinations()
+    {
+        var old = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var recent = new DateTimeOffset(2026, 6, 1, 0, 0, 0, TimeSpan.Zero);
+
+        await using var context = CreateContext();
+        context.VpnServerEventLogs.AddRange(
+            Event(1, "cn-a", "ClientConnected", "datagate_android_1.0.1", old),
+            Event(2, "cn-a", "ClientConnected", "datagate_android_1.0.7", recent),
+            Event(3, "cn-b", "ClientConnected", "datagate_android_1.0.7", recent));
+        await context.SaveChangesAsync();
+
+        var strings = await CreateService(context).GetClientVersionStringsSinceAsync(recent, CancellationToken.None);
+
+        Assert.Equal("datagate_android_1.0.7", Assert.Single(strings).IvGuiVer);
+    }
+
+    private static VpnServerEventLogQueryService CreateService(ApplicationDbContext context)
+    {
+        var queries = new Dictionary<Type, object>
+        {
+            [typeof(VpnServerEventLog)] = new TestQuery<VpnServerEventLog>(context.VpnServerEventLogs),
+        };
+        return new VpnServerEventLogQueryService(
+            new EfQueryService<VpnServerEventLog, int>(new TestUnitOfWork(queries)));
+    }
+
+    [Fact]
     public async Task GetAppVersionSummaryAsync_GroupsByIvGuiVer_AndReturnsLastConnectTime()
     {
         var t1 = new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero);
