@@ -94,7 +94,7 @@ public class TransactionalEmailHtmlTests
 
         Assert.Contains("ABCD2345", html);
         Assert.Contains("https://t.me/DataGateVPNBot?start=link_ABCD2345", html);
-        Assert.Contains("Open Telegram and link account", html);
+        Assert.Contains("Открыть Telegram и привязать аккаунт", html);
         Assert.Contains("/link_account ABCD2345", html);
     }
 
@@ -129,7 +129,7 @@ public class TransactionalEmailHtmlTests
 
         Assert.DoesNotContain("<!--BEGIN_LINK_ACCOUNT-->", result);
         Assert.DoesNotContain("{{LINK_CODE}}", result);
-        Assert.Contains("Open Telegram channel", result);
-        Assert.DoesNotContain("Open Telegram and link account", result);
+        Assert.Contains("Открыть Telegram-канал", result);
+        Assert.DoesNotContain("Открыть Telegram и привязать аккаунт", result);
     }
 }

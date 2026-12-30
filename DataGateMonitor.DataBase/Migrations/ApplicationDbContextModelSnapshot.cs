@@ -3436,6 +3436,10 @@ namespace DataGateMonitor.DataBase.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<string>("GoogleLocale")
+                        .HasMaxLength(35)
+                        .HasColumnType("character varying(35)");
+
                     b.Property<bool>("HasDashboardAccess")
                         .HasColumnType("boolean");
 

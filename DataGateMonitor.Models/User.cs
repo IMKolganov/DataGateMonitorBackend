@@ -13,6 +13,10 @@ public class User : BaseEntity<int>
     [MaxLength(2048)]
     public string? AvatarUrl { get; set; }
 
+    /// <summary>Language from the Google ID token <c>locale</c> claim (BCP 47, e.g. <c>ru</c>, <c>en-GB</c>).</summary>
+    [MaxLength(35)]
+    public string? GoogleLocale { get; set; }
+
     public bool IsEmailConfirmed { get; set; } = false;
 
     public bool IsAdmin { get; set; } = false;

@@ -14,9 +14,11 @@ public static class TransactionalEmailHtml
     public const string DefaultAdminPasswordResetSubject = "Administrator password reset — DataGate";
     public const string DefaultFreeTierGraceDisconnectedSubject = "You were disconnected from the VPN — DataGate";
     public const string DefaultFreeTierChannelSubscribeReminderSubject =
-        "Subscribe to our Telegram channel and link your account — DataGate";
+        "Подпишитесь на наш Telegram-канал и привяжите аккаунт — DataGate";
     public const string DefaultConfirmEmailPageUrl = "https://datagateapp.com/confirm-email";
 
+    private const string RussianFooterNote =
+        "Открытые клиенты и серверные инструменты для полного контроля над вашим VPN";
     private const string MailVersionLabel = "1.0.3";
 
     private static string Escape(string? s) => WebUtility.HtmlEncode(s ?? string.Empty);
@@ -148,62 +150,68 @@ public static class TransactionalEmailHtml
             var code = linkCode!.Trim().ToUpperInvariant();
             var ttl = linkCodeTtlMinutes > 0 ? linkCodeTtlMinutes : 15;
             return BuildDocument(
-                pageTitle: "DataGate — subscribe and link Telegram",
-                emailTitle: "Subscribe to our channel and link Telegram",
-                emailTagline: "Free/Default VPN needs a Telegram channel subscription or a linked Google/password ↔ Telegram account.",
+                pageTitle: "DataGate — подписка и привязка Telegram",
+                emailTitle: "Подпишитесь на канал и привяжите Telegram",
+                emailTagline: "Для тарифа Free/Default нужна подписка на Telegram-канал или аккаунт Google/пароль, привязанный к Telegram.",
                 includeDownloadButton: false,
-                emailLead: string.IsNullOrWhiteSpace(displayName) ? "Hello," : $"Hello {Escape(displayName)},",
+                emailLead: string.IsNullOrWhiteSpace(displayName) ? "Здравствуйте!" : $"Здравствуйте, {displayName}!",
                 bodyParagraphs:
                 [
-                    "To keep using Free/Default VPN access, please subscribe to our official Telegram channel and link your Google (or password) account with Telegram.",
-                    $"Channel: <strong>{Escape(requiredChannel)}</strong><br/><a href=\"{Escape(channelUrl)}\" target=\"_blank\" rel=\"noopener noreferrer\">{Escape(channelUrl)}</a>",
-                    $"Open the button below — Telegram opens our bot and applies link code <strong>{Escape(code)}</strong> automatically (valid <strong>{Escape(ttl.ToString(CultureInfo.InvariantCulture))}</strong> min). Or send <code>/link_account {Escape(code)}</code> to the bot.",
-                    "If you need help: <a href=\"https://t.me/KolganovIvan\" target=\"_blank\" rel=\"noopener noreferrer\"><b>@KolganovIvan</b></a>",
+                    "Чтобы и дальше пользоваться VPN на тарифе Free/Default, подпишитесь на наш официальный Telegram-канал и привяжите свой аккаунт Google (или аккаунт с паролем) к Telegram.",
+                    $"Канал: <strong>{Escape(requiredChannel)}</strong><br/><a href=\"{Escape(channelUrl)}\" target=\"_blank\" rel=\"noopener noreferrer\">{Escape(channelUrl)}</a>",
+                    $"Нажмите кнопку ниже: Telegram откроет нашего бота и сам применит код привязки <strong>{Escape(code)}</strong> (действует <strong>{Escape(ttl.ToString(CultureInfo.InvariantCulture))}</strong> мин.). Или отправьте боту <code>/link_account {Escape(code)}</code>.",
+                    "Если нужна помощь: <a href=\"https://t.me/KolganovIvan\" target=\"_blank\" rel=\"noopener noreferrer\"><b>@KolganovIvan</b></a>",
                 ],
-                codeLabel: "Link code",
+                codeLabel: "Код привязки",
                 codeValueHtml: Escape(code),
-                signoff: "— The DataGate team",
+                signoff: "— Команда DataGate",
+                language: "ru",
+                footerNote: RussianFooterNote,
                 actionButtonHref: linkBotUrl,
-                actionButtonLabel: "Open Telegram and link account");
+                actionButtonLabel: "Открыть Telegram и привязать аккаунт");
         }
 
         return BuildDocument(
-            pageTitle: "DataGate — subscribe to Telegram channel",
-            emailTitle: "Please subscribe to our channel",
-            emailTagline: "Free/Default VPN access requires an active Telegram channel subscription or a linked account.",
+            pageTitle: "DataGate — подписка на Telegram-канал",
+            emailTitle: "Подпишитесь на наш канал",
+            emailTagline: "Для доступа к VPN на тарифе Free/Default нужна подписка на Telegram-канал или привязанный аккаунт.",
             includeDownloadButton: false,
-            emailLead: string.IsNullOrWhiteSpace(displayName) ? "Hello," : $"Hello {Escape(displayName)},",
+            emailLead: string.IsNullOrWhiteSpace(displayName) ? "Здравствуйте!" : $"Здравствуйте, {displayName}!",
             bodyParagraphs:
             [
-                "To keep using Free/Default VPN access, please subscribe to our official Telegram channel (or link your Google/password account with Telegram in the app).",
-                $"Channel: <strong>{Escape(requiredChannel)}</strong><br/><a href=\"{Escape(channelUrl)}\" target=\"_blank\" rel=\"noopener noreferrer\">{Escape(channelUrl)}</a>",
-                "After you subscribe or link accounts, reconnect to the VPN if you were disconnected.",
-                "If you need help: <a href=\"https://t.me/KolganovIvan\" target=\"_blank\" rel=\"noopener noreferrer\"><b>@KolganovIvan</b></a>",
+                "Чтобы и дальше пользоваться VPN на тарифе Free/Default, подпишитесь на наш официальный Telegram-канал (или привяжите аккаунт Google/пароль к Telegram в приложении).",
+                $"Канал: <strong>{Escape(requiredChannel)}</strong><br/><a href=\"{Escape(channelUrl)}\" target=\"_blank\" rel=\"noopener noreferrer\">{Escape(channelUrl)}</a>",
+                "Если VPN отключился, после подписки или привязки подключитесь заново.",
+                "Если нужна помощь: <a href=\"https://t.me/KolganovIvan\" target=\"_blank\" rel=\"noopener noreferrer\"><b>@KolganovIvan</b></a>",
             ],
-            codeLabel: "Required channel",
+            codeLabel: "Обязательный канал",
             codeValueHtml: Escape(requiredChannel),
-            signoff: "— The DataGate team",
+            signoff: "— Команда DataGate",
+            language: "ru",
+            footerNote: RussianFooterNote,
             actionButtonHref: channelUrl,
-            actionButtonLabel: "Open Telegram channel");
+            actionButtonLabel: "Открыть Telegram-канал");
     }
 
     public static string BuildFreeTierChannelSubscribeReminderWithPlaceholders()
         => BuildDocument(
-            pageTitle: "DataGate — subscribe and link Telegram",
-            emailTitle: "Subscribe to our channel and link Telegram",
-            emailTagline: "Free/Default VPN needs a Telegram channel subscription or a linked Google/password ↔ Telegram account.",
+            pageTitle: "DataGate — подписка и привязка Telegram",
+            emailTitle: "Подпишитесь на канал и привяжите Telegram",
+            emailTagline: "Для тарифа Free/Default нужна подписка на Telegram-канал или аккаунт Google/пароль, привязанный к Telegram.",
             includeDownloadButton: false,
-            emailLead: "Hello {{DISPLAY_NAME}},",
+            emailLead: "Здравствуйте, {{DISPLAY_NAME}}!",
             bodyParagraphs:
             [
-                "To keep using Free/Default VPN access, please subscribe to our official Telegram channel and link your Google (or password) account with Telegram.",
-                "Channel: <strong>{{REQUIRED_CHANNEL}}</strong><br/><a href=\"{{CHANNEL_URL}}\" target=\"_blank\" rel=\"noopener noreferrer\">{{CHANNEL_URL}}</a>",
-                "<!--BEGIN_LINK_ACCOUNT-->Open the button below — Telegram opens our bot and applies link code <strong>{{LINK_CODE}}</strong> automatically (valid <strong>{{LINK_TTL_MINUTES}}</strong> min). Or send <code>/link_account {{LINK_CODE}}</code> to the bot.<!--END_LINK_ACCOUNT-->",
-                "If you need help: <a href=\"https://t.me/KolganovIvan\" target=\"_blank\" rel=\"noopener noreferrer\"><b>@KolganovIvan</b></a>",
+                "Чтобы и дальше пользоваться VPN на тарифе Free/Default, подпишитесь на наш официальный Telegram-канал и привяжите свой аккаунт Google (или аккаунт с паролем) к Telegram.",
+                "Канал: <strong>{{REQUIRED_CHANNEL}}</strong><br/><a href=\"{{CHANNEL_URL}}\" target=\"_blank\" rel=\"noopener noreferrer\">{{CHANNEL_URL}}</a>",
+                "<!--BEGIN_LINK_ACCOUNT-->Нажмите кнопку ниже: Telegram откроет нашего бота и сам применит код привязки <strong>{{LINK_CODE}}</strong> (действует <strong>{{LINK_TTL_MINUTES}}</strong> мин.). Или отправьте боту <code>/link_account {{LINK_CODE}}</code>.<!--END_LINK_ACCOUNT-->",
+                "Если нужна помощь: <a href=\"https://t.me/KolganovIvan\" target=\"_blank\" rel=\"noopener noreferrer\"><b>@KolganovIvan</b></a>",
             ],
             codeLabel: "{{CODE_LABEL}}",
             codeValueHtml: "{{CODE_VALUE}}",
-            signoff: "— The DataGate team",
+            signoff: "— Команда DataGate",
+            language: "ru",
+            footerNote: RussianFooterNote,
             actionButtonHref: "{{ACTION_URL}}",
             actionButtonLabel: "{{ACTION_LABEL}}");
 
@@ -231,10 +239,10 @@ public static class TransactionalEmailHtml
                 .Replace("<!--END_LINK_ACCOUNT-->", string.Empty, StringComparison.Ordinal)
                 .Replace("{{LINK_CODE}}", Escape(code), StringComparison.Ordinal)
                 .Replace("{{LINK_TTL_MINUTES}}", Escape(ttl.ToString(CultureInfo.InvariantCulture)), StringComparison.Ordinal)
-                .Replace("{{CODE_LABEL}}", "Link code", StringComparison.Ordinal)
+                .Replace("{{CODE_LABEL}}", "Код привязки", StringComparison.Ordinal)
                 .Replace("{{CODE_VALUE}}", Escape(code), StringComparison.Ordinal)
                 .Replace("{{ACTION_URL}}", Escape(linkBotUrl), StringComparison.Ordinal)
-                .Replace("{{ACTION_LABEL}}", "Open Telegram and link account", StringComparison.Ordinal);
+                .Replace("{{ACTION_LABEL}}", "Открыть Telegram и привязать аккаунт", StringComparison.Ordinal);
         }
         else
         {
@@ -242,10 +250,10 @@ public static class TransactionalEmailHtml
             html = html
                 .Replace("{{LINK_CODE}}", string.Empty, StringComparison.Ordinal)
                 .Replace("{{LINK_TTL_MINUTES}}", string.Empty, StringComparison.Ordinal)
-                .Replace("{{CODE_LABEL}}", "Required channel", StringComparison.Ordinal)
+                .Replace("{{CODE_LABEL}}", "Обязательный канал", StringComparison.Ordinal)
                 .Replace("{{CODE_VALUE}}", Escape(requiredChannel), StringComparison.Ordinal)
                 .Replace("{{ACTION_URL}}", Escape(channelUrl), StringComparison.Ordinal)
-                .Replace("{{ACTION_LABEL}}", "Open Telegram channel", StringComparison.Ordinal);
+                .Replace("{{ACTION_LABEL}}", "Открыть Telegram-канал", StringComparison.Ordinal);
         }
 
         return html;
@@ -316,10 +324,12 @@ public static class TransactionalEmailHtml
         string codeValueHtml,
         string signoff,
         string? actionButtonHref = null,
-        string? actionButtonLabel = null)
+        string? actionButtonLabel = null,
+        string language = "en",
+        string footerNote = "Open clients and server-side tools for full control of your VPN")
     {
         var sb = new StringBuilder();
-        sb.Append(CssAndHeadOpen(pageTitle));
+        sb.Append(CssAndHeadOpen(pageTitle, language));
         sb.Append("<body>\n");
         sb.Append(
             """
@@ -392,9 +402,12 @@ public static class TransactionalEmailHtml
                           </tr>
                           <tr>
                             <td class="footer">
-                              <div class="footer-muted">
-                                Open clients and server-side tools for full control of your VPN
-                              </div>
+            """);
+
+        sb.Append($"                              <div class=\"footer-muted\">{Escape(footerNote)}</div>\n");
+
+        sb.Append(
+            """
                               <div class="footer-muted">
                                 <a href="https://datagateapp.com/" target="_blank" rel="noopener noreferrer">datagateapp.com</a>
                               </div>
@@ -421,12 +434,12 @@ public static class TransactionalEmailHtml
         return sb.ToString();
     }
 
-    private static string CssAndHeadOpen(string pageTitle)
+    private static string CssAndHeadOpen(string pageTitle, string language)
     {
         var t = Escape(pageTitle);
         return """
             <!DOCTYPE html>
-            <html lang="en">
+            <html lang="__LANG__">
             <head>
               <meta charset="utf-8" />
               <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -580,6 +593,7 @@ public static class TransactionalEmailHtml
                 }
               </style>
             </head>
-            """.Replace("__TITLE__", t, StringComparison.Ordinal);
+            """.Replace("__LANG__", language, StringComparison.Ordinal)
+            .Replace("__TITLE__", t, StringComparison.Ordinal);
     }
 }
