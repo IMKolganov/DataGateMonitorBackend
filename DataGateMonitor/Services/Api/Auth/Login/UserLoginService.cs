@@ -172,6 +172,15 @@ public sealed class UserLoginService(
             await userCommandService.Update(user, saveChanges: true, ct);
         }
 
+        // Keep the stored value when a token comes without the claim.
+        var locale = googleUser.Locale;
+        if (locale is { Length: > 0 and <= 35 }
+            && !string.Equals(user.GoogleLocale, locale, StringComparison.Ordinal))
+        {
+            user.GoogleLocale = locale;
+            await userCommandService.Update(user, saveChanges: true, ct);
+        }
+
         if (isNew)
         {
             try
