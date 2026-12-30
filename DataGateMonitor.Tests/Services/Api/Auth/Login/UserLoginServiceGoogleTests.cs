@@ -1,3 +1,4 @@
+using DataGateMonitor.Services.Api.Auth.Registers;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Logging;
@@ -12,7 +13,6 @@ using DataGateMonitor.Services.Api.Auth.Registers.Interfaces;
 using DataGateMonitor.Services.Api.Auth.Totp;
 using DataGateMonitor.Services.Api.Auth.Users;
 using DataGateMonitor.Services.Others.Notifications;
-using DataGateMonitor.SharedModels.Auth.Google;
 using DataGateMonitor.SharedModels.DataGateMonitor.Auth.Responses;
 using Xunit;
 
@@ -59,7 +59,7 @@ public class UserLoginServiceGoogleTests
 
         tokenValidator
             .Setup(v => v.ValidateAsync("google-token", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new GoogleUserInfo
+            .ReturnsAsync(new GoogleIdentity
             {
                 Subject = "google-sub-1",
                 Email = "new@example.com",
@@ -139,7 +139,7 @@ public class UserLoginServiceGoogleTests
 
         tokenValidator
             .Setup(v => v.ValidateAsync("google-token", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new GoogleUserInfo { Subject = "google-sub-2", Email = "old@example.com", Name = "Old" });
+            .ReturnsAsync(new GoogleIdentity { Subject = "google-sub-2", Email = "old@example.com", Name = "Old" });
 
         userIdentityLinkQuery
             .Setup(q => q.GetByProviderAndExternalId("google", "google-sub-2", It.IsAny<CancellationToken>()))
@@ -180,5 +180,70 @@ public class UserLoginServiceGoogleTests
                 It.IsAny<bool>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
+    }
+
+    [Theory]
+    [InlineData("ru", null, "ru", 1)]
+    [InlineData("en-GB", "ru", "en-GB", 1)]
+    [InlineData("ru", "ru", "ru", 0)]
+    [InlineData(null, "ru", "ru", 0)]
+    public async Task LoginWithGoogleAsync_StoresLocaleClaim(
+        string? claim, string? stored, string expected, int updates)
+    {
+        var credentialQuery = new Mock<IUserCredentialQueryService>();
+        var userQuery = new Mock<IUserQueryService>();
+        var passwordHasher = new Mock<IPasswordHasher<User>>();
+        var tokenValidator = new Mock<IGoogleTokenValidator>();
+        var userIdentityLinkCommand = new Mock<ICommandService<UserIdentityLink, int>>();
+        var userCommand = new Mock<ICommandService<User, int>>();
+        var userIdentityLinkQuery = new Mock<IUserIdentityLinkQueryService>();
+        var userAccountService = new Mock<IUserAccountService>();
+        var tokenService = new Mock<ITokenService>();
+        var adminTotpService = new Mock<IAdminTotpService>();
+        var appNotificationFacade = new Mock<IAppNotificationFacade>();
+        var logger = new Mock<ILogger<UserLoginService>>();
+        var httpContextAccessor = new Mock<IHttpContextAccessor>();
+
+        SetupTotpPassthrough(adminTotpService);
+        credentialQuery
+            .Setup(c => c.GetByUserId(5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((UserCredential?)null);
+
+        tokenValidator
+            .Setup(v => v.ValidateAsync("google-token", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new GoogleIdentity { Subject = "google-sub-2", Email = "old@example.com", Name = "Old", Locale = claim });
+
+        userIdentityLinkQuery
+            .Setup(q => q.GetByProviderAndExternalId("google", "google-sub-2", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserIdentityLink { UserId = 5 });
+
+        var user = new User { Id = 5, DisplayName = "Old", Email = "old@example.com", IsEmailConfirmed = true, GoogleLocale = stored };
+        userQuery
+            .Setup(q => q.GetById(5, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+
+        tokenService
+            .Setup(t => t.IssueAsync(5, "google-sub-2", null, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TokenPair("access", DateTime.UtcNow.AddHours(1), "refresh", DateTime.UtcNow.AddDays(1)));
+
+        var sut = new UserLoginService(
+            credentialQuery.Object,
+            userQuery.Object,
+            passwordHasher.Object,
+            tokenValidator.Object,
+            userIdentityLinkCommand.Object,
+            userCommand.Object,
+            userIdentityLinkQuery.Object,
+            userAccountService.Object,
+            tokenService.Object,
+            adminTotpService.Object,
+            appNotificationFacade.Object,
+            logger.Object,
+            httpContextAccessor.Object);
+
+        await sut.LoginWithGoogleAsync("google-token", CancellationToken.None);
+
+        Assert.Equal(expected, user.GoogleLocale);
+        userCommand.Verify(c => c.Update(user, true, It.IsAny<CancellationToken>()), Times.Exactly(updates));
     }
 }

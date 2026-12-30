@@ -41,7 +41,7 @@ public class SystemTransactionalEmailServiceFreeTierReminderTests
         Assert.Contains("Alice", html);
         Assert.Contains("ABCD2345", html);
         Assert.Contains("https://t.me/Bot?start=link_ABCD2345", html);
-        Assert.Contains("Open Telegram and link account", html);
+        Assert.Contains("Открыть Telegram и привязать аккаунт", html);
     }
 
     [Fact]

@@ -22,6 +22,9 @@ public class UserConfiguration : BaseEntityConfiguration<User, int>
         entity.Property(e => e.AvatarUrl)
             .HasMaxLength(2048);
 
+        entity.Property(e => e.GoogleLocale)
+            .HasMaxLength(35);
+
         entity.Property(e => e.IsEmailConfirmed)
             .IsRequired();
 
