@@ -17,6 +17,9 @@ public class VpnServerClientPresenceServiceTests
 
     private VpnServerClientPresenceService CreateSut() => new(
         _clientCmd.Object,
+        Mock.Of<ICommandService<VpnServer, int>>(),
+        Mock.Of<IQueryService<VpnServer, int>>(),
+        Mock.Of<IQueryService<VpnServerClient, int>>(),
         _counter.Object,
         _logger.Object);
 

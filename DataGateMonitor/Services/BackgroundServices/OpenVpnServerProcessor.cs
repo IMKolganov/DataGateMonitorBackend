@@ -44,11 +44,15 @@ public class OpenVpnServerProcessor(
 
             // Set IsOnline = true (server-side update, no entity tracking)
             var now = DateTimeOffset.UtcNow;
-            await serverCmd.UpdateWhere(
-                s => s.Id == openVpnServer.Id,
+            var markedOnline = await serverCmd.UpdateWhere(
+                s => s.Id == openVpnServer.Id && !s.IsDeleted && !s.IsDisable,
                 u => u.SetProperty(x => x.IsOnline, true)
                     .SetProperty(x => x.LastUpdate, now),
                 ct);
+
+            // Deleted or disabled while this poll was running: drop the sessions the poll has just written.
+            if (markedOnline == 0)
+                await presence.MarkAllDisconnectedAsync(openVpnServer.Id, ct);
 
             logger.LogInformation(
                 "OpenVpnServerProcessor: VpnServerId: {Id}. Name: {Name}. Finished processing: {Url}",
