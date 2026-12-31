@@ -21,6 +21,7 @@ public static class AvailabilityCheckServiceConfiguration
         });
         services.AddScoped<IAvailabilityControlProbe, AvailabilityControlProbe>();
         services.AddScoped<IAvailabilityIncidentRecorder, AvailabilityIncidentRecorder>();
+        services.AddScoped<IAvailabilityOverviewService, AvailabilityOverviewService>();
 
         services.AddSingleton<IAvailabilityCheckStatusStore, AvailabilityCheckStatusStore>();
         services.AddSingleton<AvailabilityCheckNotificationTracker>();
