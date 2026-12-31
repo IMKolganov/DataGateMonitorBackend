@@ -30,7 +30,8 @@ public sealed class CrashReportParser : ICrashReportParser
                 continue;
 
             var separatorIndex = line.IndexOf('=');
-            if (separatorIndex <= 0 || separatorIndex == line.Length - 1)
+            // An empty value ("event_info=") is normal: clients send optional fields blank.
+            if (separatorIndex <= 0)
                 return new CrashReportParseResult { IsParsed = false, Stacktrace = stacktrace };
 
             var key = line[..separatorIndex].Trim();
@@ -69,15 +70,15 @@ public sealed class CrashReportParser : ICrashReportParser
         {
             IsParsed = true,
             TimestampUtc = timestampUtc,
-            Process = EmptyToNull(process),
-            Thread = EmptyToNull(thread),
-            Sdk = EmptyToNull(sdk),
-            Device = EmptyToNull(device),
-            Kind = EmptyToNull(kind),
-            Exception = EmptyToNull(exception),
-            Message = EmptyToNull(message),
-            Tag = EmptyToNull(tag),
-            AppVersion = ResolveAppVersion(appVersion, versionName, versionCode),
+            Process = Fit(process, 256),
+            Thread = Fit(thread, 256),
+            Sdk = Fit(sdk, 128),
+            Device = Fit(device, 256),
+            Kind = Fit(kind, 32),
+            Exception = Fit(exception, 512),
+            Message = Fit(message, 4000),
+            Tag = Fit(tag, 256),
+            AppVersion = Fit(ResolveAppVersion(appVersion, versionName, versionCode), 128),
             Stacktrace = string.IsNullOrWhiteSpace(stacktrace) ? null : stacktrace
         };
     }
@@ -99,6 +100,17 @@ public sealed class CrashReportParser : ICrashReportParser
         return null;
     }
 
-    private static string? EmptyToNull(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value;
+    /// <summary>Blank becomes null; longer values are cut to the column length so the report is still stored.</summary>
+    private static string? Fit(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        if (value.Length <= maxLength)
+            return value;
+
+        // Do not split a surrogate pair: PostgreSQL rejects the lone half.
+        var length = char.IsHighSurrogate(value[maxLength - 1]) ? maxLength - 1 : maxLength;
+        return value[..length];
+    }
 }

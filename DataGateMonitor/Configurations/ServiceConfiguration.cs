@@ -158,6 +158,8 @@ public static class ServiceConfiguration
             services.AddHostedService<FreeTierUnsubscribedVpnUsersDailyDigestBackgroundService>();
             services.AddHostedService<ClientDiagnosticsRetentionBackgroundService>();
             services.AddHostedService<ClientDiagnosticsAvailabilitySnapshotBackgroundService>();
+            services.AddScoped<ICrashReportReparseService, CrashReportReparseService>();
+            services.AddHostedService<CrashReportReparseBackgroundService>();
         }
 
         services.AddScoped<IVpnEventLogService, VpnEventLogService>();
