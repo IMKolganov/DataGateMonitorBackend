@@ -3,6 +3,8 @@ using DataGateMonitor.DataBase.Services.Query.QuotaPlanTable;
 using DataGateMonitor.DataBase.Services.Query.UserQuotaPlanTable;
 using DataGateMonitor.DataBase.Services.Query.UserTable;
 using DataGateMonitor.DataBase.Services.Query.VpnServerEventLogTable;
+using DataGateMonitor.DataBase.Services.Query.IssuedXrayClientLinkTable;
+using DataGateMonitor.DataBase.Services.Query.XrayClientAppTable;
 using DataGateMonitor.Models;
 using DataGateMonitor.Services.ClientApps;
 using DataGateMonitor.SharedModels.DataGateMonitor.VpnServerClients.Dto;
@@ -21,6 +23,8 @@ public class ClientRowEnrichmentServiceTests
     private readonly Mock<IUserQuotaPlanQueryService> _assignments = new();
     private readonly Mock<IQuotaPlanQueryService> _plans = new();
     private readonly Mock<IDataGateClientReleaseService> _releases = new();
+    private readonly Mock<IXrayClientAppQueryService> _xrayApps = new();
+    private readonly Mock<IIssuedXrayClientLinkQueryService> _xrayLinks = new();
     private readonly ClientRowEnrichmentService _sut;
 
     public ClientRowEnrichmentServiceTests()
@@ -34,9 +38,50 @@ public class ClientRowEnrichmentServiceTests
         _releases.Setup(r => r.GetLatestVersionsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Dictionary<string, Version> { ["android"] = new(1, 0, 21), ["windows"] = new(1, 0, 26) });
 
+        SetupXrayApps();
+        _xrayLinks.Setup(x => x.GetAllByExternalIds(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
         _sut = new ClientRowEnrichmentService(
             _events.Object, _files.Object, _users.Object, _assignments.Object, _plans.Object,
-            _releases.Object);
+            _releases.Object, _xrayApps.Object, _xrayLinks.Object);
+    }
+
+    private void SetupXrayApps(params XrayClientApp[] rows) =>
+        _xrayApps.Setup(x => x.GetByPairs(
+                It.IsAny<IReadOnlyCollection<(int, string)>>(), It.IsAny<DateTimeOffset?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(rows.ToList());
+
+    [Theory]
+    [InlineData("android", "1.0.14 (14)", "datagate_android_1.0.14", true)]
+    [InlineData("windows", "1.0.26", "datagate_windows_1.0.26", false)]
+    [InlineData(null, null, "DataGate Android (old version)", false)]
+    public async Task EnrichSessions_Names_Xray_App_From_Link_Download(
+        string? name, string? version, string raw, bool outdated)
+    {
+        SetupEvents();
+        SetupXrayApps(new XrayClientApp
+        {
+            VpnServerId = 1, CommonName = "adg-1-x", ClientName = name, ClientVersion = version, LastUpdate = Now,
+        });
+        var row = new VpnClientInfoDto { VpnServerId = 1, CommonName = "adg-1-x" };
+
+        await _sut.EnrichSessionsAsync([row], CancellationToken.None);
+
+        var app = Assert.Single(row.ClientApps);
+        Assert.Equal(raw, app.Raw);
+        Assert.Equal(outdated, app.IsOutdated);
+    }
+
+    [Fact]
+    public async Task EnrichSessions_Shows_Only_Platform_Before_Any_Link_Download()
+    {
+        SetupEvents();
+        var row = new VpnClientInfoDto { VpnServerId = 1, CommonName = "wdg-1-x" };
+
+        await _sut.EnrichSessionsAsync([row], CancellationToken.None);
+
+        Assert.Equal("DataGate Windows", Assert.Single(row.ClientApps).Raw);
     }
 
     private void SetupEvents(params VpnServerEventLog[] rows) =>

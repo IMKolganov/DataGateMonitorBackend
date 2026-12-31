@@ -76,6 +76,8 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
 
     public DbSet<DeviceInstalledApp> DeviceInstalledApps { get; set; } = null!;
 
+    public DbSet<XrayClientApp> XrayClientApps { get; set; } = null!;
+
     public DbSet<RecommendedBypassApp> RecommendedBypassApps { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -91,6 +93,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         modelBuilder.ApplyConfiguration(new IssuedOvpnFileTokenConfiguration());
         modelBuilder.ApplyConfiguration(new IssuedXrayClientLinkConfiguration());
         modelBuilder.ApplyConfiguration(new IssuedXrayClientLinkTokenConfiguration());
+        modelBuilder.ApplyConfiguration(new XrayClientAppConfiguration());
         modelBuilder.ApplyConfiguration(new VpnServerOvpnFileConfigConfiguration());
         modelBuilder.ApplyConfiguration(new ClientApplicationConfiguration());
         modelBuilder.ApplyConfiguration(new SettingConfiguration());

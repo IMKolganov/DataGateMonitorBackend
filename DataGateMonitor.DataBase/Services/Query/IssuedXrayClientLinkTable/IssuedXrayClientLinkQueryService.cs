@@ -11,6 +11,10 @@ public class IssuedXrayClientLinkQueryService(IQueryService<IssuedXrayClientLink
     public Task<List<IssuedXrayClientLink>> GetAllByExternalId(string externalId, CancellationToken ct)
         => q.Where(x => x.ExternalId == externalId, ct: ct);
 
+    public Task<List<IssuedXrayClientLink>> GetAllByExternalIds(IReadOnlyCollection<string> externalIds,
+        CancellationToken ct)
+        => q.Where(x => externalIds.Contains(x.ExternalId), ct: ct);
+
     public Task<List<IssuedXrayClientLink>> GetAllByVpnServerIdAndIsRevoked(int vpnServerId, bool isRevoked,
         CancellationToken ct)
         => q.Where(x => x.VpnServerId == vpnServerId && x.IsRevoked == isRevoked, ct: ct);

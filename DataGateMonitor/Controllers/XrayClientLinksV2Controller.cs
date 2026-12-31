@@ -5,6 +5,7 @@ using DataGateMonitor.DataBase.Services.Query.QuotaPlanAllowedServerTable;
 using DataGateMonitor.DataBase.Services.Query.UserQuotaPlanTable;
 using DataGateMonitor.Services.Api.Auth.Handlers.Interfaces;
 using DataGateMonitor.Services.Api.IssuedFiles;
+using DataGateMonitor.Services.ClientApps;
 using DataGateMonitor.Services.DataGateXRayManager.ClientLinks;
 using DataGateMonitor.SharedModels.DataGateMonitor.XrayClientLinks.Requests;
 using DataGateMonitor.SharedModels.DataGateMonitor.XrayClientLinks.Responses;
@@ -275,6 +276,7 @@ public class XrayClientLinksV2Controller(
     }
 
     [HttpPost("download-by-cn")]
+    [TypeFilter(typeof(XrayClientAppFilter))]
     public async Task<ActionResult<ApiResponse<DownloadXrayClientLinkResponse>>> DownloadByCn(
         [FromBody] DownloadXrayClientLinkByCnRequest request, CancellationToken cancellationToken)
     {

@@ -5259,6 +5259,48 @@ namespace DataGateMonitor.DataBase.Migrations
                     b.ToTable("WindowsCrashReports", "xgb_dashopnvpn");
                 });
 
+            modelBuilder.Entity("DataGateMonitor.Models.XrayClientApp", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ClientName")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ClientVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("CommonName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTimeOffset>("CreateDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<DateTimeOffset>("LastUpdate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<int>("VpnServerId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VpnServerId", "CommonName")
+                        .IsUnique();
+
+                    b.ToTable("XrayClientApps", "xgb_dashopnvpn");
+                });
+
             modelBuilder.Entity("DataGateMonitor.Models.AnnouncementRead", b =>
                 {
                     b.HasOne("DataGateMonitor.Models.Announcement", null)
@@ -5353,6 +5395,15 @@ namespace DataGateMonitor.DataBase.Migrations
                         .WithMany()
                         .HasForeignKey("VpnServerGroupId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("DataGateMonitor.Models.XrayClientApp", b =>
+                {
+                    b.HasOne("DataGateMonitor.Models.VpnServer", null)
+                        .WithMany()
+                        .HasForeignKey("VpnServerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DataGateMonitor.Models.ClientDiagnosticReport", b =>
