@@ -9,7 +9,6 @@ using DataGateMonitor.Models;
 using DataGateMonitor.Services.ClientApps;
 using DataGateMonitor.SharedModels.DataGateMonitor.VpnServerClients.Dto;
 using DataGateMonitor.SharedModels.DataGateMonitor.VpnServers.Dto;
-using Microsoft.Extensions.Caching.Memory;
 using Moq;
 
 namespace DataGateMonitor.Tests.Services.ClientApps;
@@ -23,6 +22,7 @@ public class ClientRowEnrichmentServiceTests
     private readonly Mock<IUserQueryService> _users = new();
     private readonly Mock<IUserQuotaPlanQueryService> _assignments = new();
     private readonly Mock<IQuotaPlanQueryService> _plans = new();
+    private readonly Mock<IDataGateClientReleaseService> _releases = new();
     private readonly Mock<IXrayClientAppQueryService> _xrayApps = new();
     private readonly Mock<IIssuedXrayClientLinkQueryService> _xrayLinks = new();
     private readonly ClientRowEnrichmentService _sut;
@@ -35,8 +35,8 @@ public class ClientRowEnrichmentServiceTests
             .ReturnsAsync([new UserQuotaPlan { UserId = 7, QuotaPlanId = 4 }]);
         _plans.Setup(p => p.GetAll(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new QuotaPlan { Id = 4, Name = "Pro" }]);
-        _events.Setup(e => e.GetClientVersionStringsSinceAsync(It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync([("3.11.7_datagate_android_1.0.21", null), (null, "datagate_windows_1.0.26")]);
+        _releases.Setup(r => r.GetLatestVersionsAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<string, Version> { ["android"] = new(1, 0, 21), ["windows"] = new(1, 0, 26) });
 
         SetupXrayApps();
         _xrayLinks.Setup(x => x.GetAllByExternalIds(It.IsAny<IReadOnlyCollection<string>>(), It.IsAny<CancellationToken>()))
@@ -44,7 +44,7 @@ public class ClientRowEnrichmentServiceTests
 
         _sut = new ClientRowEnrichmentService(
             _events.Object, _files.Object, _users.Object, _assignments.Object, _plans.Object,
-            new MemoryCache(new MemoryCacheOptions()), _xrayApps.Object, _xrayLinks.Object);
+            _releases.Object, _xrayApps.Object, _xrayLinks.Object);
     }
 
     private void SetupXrayApps(params XrayClientApp[] rows) =>
@@ -110,19 +110,17 @@ public class ClientRowEnrichmentServiceTests
     }
 
     [Fact]
-    public async Task EnrichSessions_Never_Flags_Other_Clients_And_Caches_Latest_Versions()
+    public async Task EnrichSessions_Never_Flags_Other_Clients()
     {
         SetupEvents(Connect("cn", "3.12_git:master", Now));
         var row = new VpnClientInfoDto { VpnServerId = 1, CommonName = "cn" };
 
-        await _sut.EnrichSessionsAsync([row], CancellationToken.None);
         await _sut.EnrichSessionsAsync([row], CancellationToken.None);
 
         var app = Assert.Single(row.ClientApps);
         Assert.Equal("3.12_git:master", app.Raw);
         Assert.False(app.IsOutdated);
         Assert.Null(app.LatestVersion);
-        _events.Verify(e => e.GetClientVersionStringsSinceAsync(It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]

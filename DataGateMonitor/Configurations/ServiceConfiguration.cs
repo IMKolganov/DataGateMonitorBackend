@@ -30,6 +30,7 @@ using DataGateMonitor.Services.ClientDiagnostics;
 using DataGateMonitor.Services.Cache;
 using DataGateMonitor.Services.StatusStreamLogs;
 using DataGateMonitor.Services.Performance;
+using DataGateMonitor.Services.ClientApps;
 using DataGateMonitor.Services.VpnManagerReleases;
 using DataGateMonitor.Data.Interceptors;
 using DataGateMonitor.Services.XrayNode;
@@ -126,6 +127,7 @@ public static class ServiceConfiguration
             client.Timeout = TimeSpan.FromSeconds(15);
         });
         services.AddSingleton<IVpnManagerReleaseLatestService, VpnManagerReleaseLatestService>();
+        services.AddSingleton<IDataGateClientReleaseService, DataGateClientReleaseService>();
         services.AddScoped<IVpnManagerUpdateStatusEnricher, VpnManagerUpdateStatusEnricher>();
         services.AddScoped<IVpnServerManagerVersionPersister, VpnServerManagerVersionPersister>();
 
