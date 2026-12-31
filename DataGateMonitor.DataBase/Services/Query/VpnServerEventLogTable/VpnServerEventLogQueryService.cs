@@ -131,21 +131,6 @@ public class VpnServerEventLogQueryService(IQueryService<VpnServerEventLog, int>
         return rows.Where(x => wanted.Contains((x.VpnServerId, x.CommonName!))).ToList();
     }
 
-    public async Task<List<(string? IvVer, string? IvGuiVer)>> GetClientVersionStringsSinceAsync(
-        DateTimeOffset since,
-        CancellationToken ct)
-    {
-        var sinceUtc = since.ToUniversalTime();
-        var rows = await q.Query()
-            .Where(x => ConnectEventTypes.Contains(x.EventType))
-            .Where(x => x.EventTimeUtc >= sinceUtc)
-            .Select(x => new { x.IvVer, x.IvGuiVer })
-            .Distinct()
-            .ToListAsync(ct);
-
-        return rows.Select(x => (x.IvVer, x.IvGuiVer)).ToList();
-    }
-
     public async Task<IPagedResult<VpnServerEventLog>> GetPage(int page, int pageSize, CancellationToken ct)
         => await q.Page(page, pageSize, ct: ct);
 }
