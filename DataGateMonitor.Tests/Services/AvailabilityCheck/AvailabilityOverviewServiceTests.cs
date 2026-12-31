@@ -19,8 +19,10 @@ public class AvailabilityOverviewServiceTests
         db.VpnServers.AddRange(
             new VpnServer { Id = 1, ServerName = "blocked", ApiUrl = "a", IsDeleted = true },
             new VpnServer { Id = 2, ServerName = "down", ApiUrl = "b" },
-            new VpnServer { Id = 3, ServerName = "blip", ApiUrl = "c" });
+            new VpnServer { Id = 3, ServerName = "blip", ApiUrl = "c" },
+            new VpnServer { Id = 4, ServerName = "service", ApiUrl = "d", IsExcludedFromStatistics = true });
         db.AvailabilityIncidents.AddRange(
+            Incident(4, Start.AddHours(1), AvailabilityIncidentVerdict.BlockedForProbe),
             Incident(1, Start.AddHours(20), AvailabilityIncidentVerdict.BlockedForProbe),
             Incident(2, Start.AddDays(2), AvailabilityIncidentVerdict.ServerDown),
             Incident(3, Start.AddDays(2), AvailabilityIncidentVerdict.BlockedForProbe, Start.AddDays(2.1)));

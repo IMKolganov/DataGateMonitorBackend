@@ -23,7 +23,7 @@ public sealed class AvailabilityOverviewService(ApplicationDbContext db) : IAvai
         var fromUtc = (from ?? toUtc.AddDays(-DefaultDays)).ToUniversalTime();
 
         var created = await db.VpnServers.AsNoTracking()
-            .Where(s => s.CreateDate >= fromUtc && s.CreateDate <= toUtc)
+            .Where(s => !s.IsExcludedFromStatistics && s.CreateDate >= fromUtc && s.CreateDate <= toUtc)
             .Select(s => s.CreateDate)
             .ToListAsync(ct);
 
@@ -31,7 +31,8 @@ public sealed class AvailabilityOverviewService(ApplicationDbContext db) : IAvai
         var rows = await (
                 from incident in db.AvailabilityIncidents.AsNoTracking()
                 join server in db.VpnServers.AsNoTracking() on incident.VpnServerId equals server.Id
-                where incident.StartedAtUtc >= fromUtc && incident.StartedAtUtc <= toUtc
+                where !server.IsExcludedFromStatistics
+                      && incident.StartedAtUtc >= fromUtc && incident.StartedAtUtc <= toUtc
                 orderby incident.StartedAtUtc descending
                 select new { incident, server.ServerName, server.CreateDate, server.IsDeleted })
             .ToListAsync(ct);
