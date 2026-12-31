@@ -15,8 +15,27 @@ namespace DataGateMonitor.Controllers;
 public class AvailabilityCheckController(
     IAvailabilityCheckRunner checkRunner,
     IAvailabilityCheckStatusStore statusStore,
-    ISettingsService settingsService) : BaseController
+    ISettingsService settingsService,
+    IAvailabilityOverviewService overviewService) : BaseController
 {
+    /// <summary>Servers created and lost in a period (last 30 days by default), with recorded causes.</summary>
+    [HttpGet("overview")]
+    public async Task<ActionResult<ApiResponse<AvailabilityOverviewResponse>>> GetOverview(
+        [FromQuery] DateTimeOffset? from,
+        [FromQuery] DateTimeOffset? to,
+        CancellationToken ct)
+    {
+        var end = to ?? DateTimeOffset.UtcNow;
+        if (from is { } start && (start > end || end - start > TimeSpan.FromDays(366)))
+        {
+            return BadRequest(ApiResponse<AvailabilityOverviewResponse>.ErrorResponse(
+                "The period must be positive and no longer than a year."));
+        }
+
+        var overview = await overviewService.GetAsync(from, to, ct).ConfigureAwait(false);
+        return Ok(ApiResponse<AvailabilityOverviewResponse>.SuccessResponse(overview));
+    }
+
     [HttpGet("status")]
     public async Task<ActionResult<ApiResponse<AvailabilityCheckStatusResponse>>> GetStatus(CancellationToken ct)
     {

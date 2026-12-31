@@ -14,6 +14,15 @@ public static class AvailabilityCheckServiceConfiguration
             client.DefaultRequestHeaders.UserAgent.ParseAdd("DataGateMonitor-AvailabilityCheck/1.0");
         });
 
+        services.AddHttpClient(AvailabilityControlProbe.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("DataGateMonitor-AvailabilityCheck/1.0");
+        });
+        services.AddScoped<IAvailabilityControlProbe, AvailabilityControlProbe>();
+        services.AddScoped<IAvailabilityIncidentRecorder, AvailabilityIncidentRecorder>();
+        services.AddScoped<IAvailabilityOverviewService, AvailabilityOverviewService>();
+
         services.AddSingleton<IAvailabilityCheckStatusStore, AvailabilityCheckStatusStore>();
         services.AddSingleton<AvailabilityCheckNotificationTracker>();
         services.AddScoped<IAvailabilityCheckProbeClient, AvailabilityCheckProbeClient>();

@@ -27,6 +27,7 @@ public sealed class AvailabilityCheckRunner(
     IAvailabilityCheckStatusStore statusStore,
     IAvailabilityCheckNotificationService notificationService,
     AvailabilityCheckNotificationTracker notificationTracker,
+    IAvailabilityIncidentRecorder incidentRecorder,
     ApplicationDbContext db) : IAvailabilityCheckRunner
 {
     public async Task<AvailabilityCheckStatusResponse?> SetServerEnabledAsync(
@@ -168,6 +169,7 @@ public sealed class AvailabilityCheckRunner(
                 not null => "No HTTP response",
                 null => result.Summary ?? (reachable ? "reachable" : "unreachable"),
             };
+            var wasReachable = server.IsAvailableByExternalProbe;
             server.IsAvailableByExternalProbe = reachable;
             server.ExternalProbeCheckedAtUtc = checkedAt;
             server.ExternalProbeSummary = Truncate(summary, 500);
@@ -185,6 +187,10 @@ public sealed class AvailabilityCheckRunner(
                 DurationMs = durationMs,
                 Result = result,
             });
+
+            await incidentRecorder
+                .TrackAsync(server, wasReachable, reachable, result, server.ExternalProbeSummary ?? "", ct)
+                .ConfigureAwait(false);
 
             await NotifyIfNeededAsync(server, reachable, server.ExternalProbeSummary ?? "", ct)
                 .ConfigureAwait(false);

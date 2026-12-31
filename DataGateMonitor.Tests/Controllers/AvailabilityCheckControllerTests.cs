@@ -19,7 +19,8 @@ public class AvailabilityCheckControllerTests
 
     public AvailabilityCheckControllerTests()
     {
-        _controller = new AvailabilityCheckController(_runner.Object, _store.Object, _settings.Object);
+        _controller = new AvailabilityCheckController(_runner.Object, _store.Object, _settings.Object,
+            Mock.Of<IAvailabilityOverviewService>());
     }
 
     [Fact]
