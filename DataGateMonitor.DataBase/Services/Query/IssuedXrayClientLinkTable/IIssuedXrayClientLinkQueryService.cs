@@ -21,5 +21,7 @@ public interface IIssuedXrayClientLinkQueryService
         int vpnServerId, int linkId, string commonName, bool isRevoked, CancellationToken ct);
     Task<IssuedXrayClientLink?> GetByVpnServerIdAndCommonName(int id, int vpnServerId, string commonName, CancellationToken ct);
 
+    Task<List<IssuedXrayClientLink>> GetAllByExternalIds(IReadOnlyCollection<string> externalIds, CancellationToken ct);
+
     Task<string?> GetExternalIdByCommonName(string commonName, int vpnServerId, CancellationToken ct);
 }

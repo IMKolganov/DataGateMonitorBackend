@@ -68,6 +68,8 @@ public static class QueryCommandConfiguration
         services.AddScoped<IVpnServerClientQueryService, VpnServerClientQueryService>();
         services.AddScoped<IVpnServerEventLogQueryService, VpnServerEventLogQueryService>();
         services.AddScoped<IClientRowEnrichmentService, ClientRowEnrichmentService>();
+        services.AddScoped<DataGateMonitor.DataBase.Services.Query.XrayClientAppTable.IXrayClientAppQueryService,
+            DataGateMonitor.DataBase.Services.Query.XrayClientAppTable.XrayClientAppQueryService>();
         services.AddScoped<IVpnDnsQueryLogQueryService, VpnDnsQueryLogQueryService>();
         services.AddScoped<IVpnServerPiHoleConfigQueryService, VpnServerPiHoleConfigQueryService>();
         services.AddScoped<IVpnServerOvpnFileConfigQueryService, VpnServerOvpnFileConfigQueryService>();
