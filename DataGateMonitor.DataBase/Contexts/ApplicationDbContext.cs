@@ -46,6 +46,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<VpnServerClientTraffic> VpnServerClientTraffics { get; set; } = null!;
     public DbSet<VpnServerClientTrafficDaily> VpnServerClientTrafficDailies { get; set; } = null!;
     public DbSet<Announcement> Announcements { get; set; } = null!;
+    public DbSet<AvailabilityIncident> AvailabilityIncidents { get; set; } = null!;
     public DbSet<AnnouncementRead> AnnouncementReads { get; set; } = null!;
     public DbSet<Notification> Notifications { get; set; } = null!;
     public DbSet<NotificationRecipient> NotificationRecipients { get; set; } = null!;
@@ -85,6 +86,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         modelBuilder.HasDefaultSchema(_defaultSchema);
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfiguration(new AnnouncementConfiguration());
+        modelBuilder.ApplyConfiguration(new AvailabilityIncidentConfiguration());
         modelBuilder.ApplyConfiguration(new AnnouncementReadConfiguration());
         modelBuilder.ApplyConfiguration(new VpnServerStatusLogConfiguration());
         modelBuilder.ApplyConfiguration(new VpnServerClientConfiguration());

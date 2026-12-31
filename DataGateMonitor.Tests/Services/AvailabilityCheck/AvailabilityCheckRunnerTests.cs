@@ -481,6 +481,7 @@ public class AvailabilityCheckRunnerTests
             store,
             notifications,
             tracker,
+            Mock.Of<IAvailabilityIncidentRecorder>(),
             db);
     }
 
