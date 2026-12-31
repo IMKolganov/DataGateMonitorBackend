@@ -56,13 +56,17 @@ public sealed class XrayServerProcessor(
             step = "mark online";
 
             var pollNote = TruncatePollMessage(clientsPayload.PollError);
-            await serverCmd.UpdateWhere(
-                s => s.Id == server.Id,
+            var markedOnline = await serverCmd.UpdateWhere(
+                s => s.Id == server.Id && !s.IsDeleted && !s.IsDisable,
                 u => u.SetProperty(x => x.IsOnline, true)
                     .SetProperty(x => x.LastUpdate, now)
                     .SetProperty(x => x.XrayClientsPolledAt, now)
                     .SetProperty(x => x.XrayClientsPollError, pollNote),
                 ct);
+
+            // Deleted or disabled while this poll was running: drop the sessions the poll has just written.
+            if (markedOnline == 0)
+                await presence.MarkAllDisconnectedAsync(server.Id, ct);
 
             logger.LogInformation(
                 "XrayServerProcessor: VpnServerId: {Id}. Name: {Name}. Synced {Count} client session(s).",

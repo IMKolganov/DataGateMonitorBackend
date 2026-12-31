@@ -42,6 +42,7 @@ public class OpenVpnBackgroundServiceTests
 
         var notificationService = new Mock<IServerOpenVpnNotificationService>();
         var presence = new Mock<IVpnServerClientPresenceService>(MockBehavior.Strict);
+        presence.Setup(p => p.ClearDeletedServersAsync(It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         var serviceProvider = BuildServiceProvider(
             queryService.Object,
             notificationService.Object,
