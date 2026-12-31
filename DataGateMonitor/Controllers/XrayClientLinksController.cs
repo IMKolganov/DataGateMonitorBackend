@@ -5,6 +5,7 @@ using DataGateMonitor.DataBase.Services.Query.QuotaPlanAllowedServerTable;
 using DataGateMonitor.DataBase.Services.Query.UserQuotaPlanTable;
 using DataGateMonitor.Services.Api.Auth.Handlers.Interfaces;
 using DataGateMonitor.Services.Api.IssuedFiles;
+using DataGateMonitor.Services.ClientApps;
 using DataGateMonitor.Services.DataGateXRayManager.ClientLinks;
 using DataGateMonitor.SharedModels.DataGateMonitor.OpenVpnFiles.Requests;
 using DataGateMonitor.SharedModels.DataGateMonitor.OpenVpnFiles.Responses;
@@ -279,6 +280,7 @@ public class XrayClientLinksController(
     }
 
     [HttpPost("download-file-by-cn")]
+    [TypeFilter(typeof(XrayClientAppFilter))]
     public async Task<ActionResult<ApiResponse<DownloadFileResponse>>> DownloadFileByCn(
         [FromBody] DownloadFileByCnRequest request, CancellationToken cancellationToken)
     {

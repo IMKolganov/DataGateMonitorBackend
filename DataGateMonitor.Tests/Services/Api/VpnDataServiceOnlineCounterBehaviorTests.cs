@@ -34,6 +34,9 @@ public class VpnDataServiceOnlineCounterBehaviorTests
 
         var presence = new VpnServerClientPresenceService(
             clientCmd.Object,
+            Mock.Of<ICommandService<VpnServer, int>>(),
+            Mock.Of<IQueryService<VpnServer, int>>(),
+            Mock.Of<IQueryService<VpnServerClient, int>>(),
             counter.Object,
             Mock.Of<ILogger<VpnServerClientPresenceService>>());
 
@@ -76,6 +79,9 @@ public class VpnDataServiceOnlineCounterBehaviorTests
 
         var presence = new VpnServerClientPresenceService(
             clientCmd.Object,
+            Mock.Of<ICommandService<VpnServer, int>>(),
+            Mock.Of<IQueryService<VpnServer, int>>(),
+            Mock.Of<IQueryService<VpnServerClient, int>>(),
             counter.Object,
             Mock.Of<ILogger<VpnServerClientPresenceService>>());
 
@@ -106,6 +112,9 @@ public class VpnDataServiceOnlineCounterBehaviorTests
         var clientCmd = new Mock<ICommandService<VpnServerClient, int>>(MockBehavior.Strict);
         var presence = new VpnServerClientPresenceService(
             clientCmd.Object,
+            Mock.Of<ICommandService<VpnServer, int>>(),
+            Mock.Of<IQueryService<VpnServer, int>>(),
+            Mock.Of<IQueryService<VpnServerClient, int>>(),
             counter.Object,
             Mock.Of<ILogger<VpnServerClientPresenceService>>());
 
