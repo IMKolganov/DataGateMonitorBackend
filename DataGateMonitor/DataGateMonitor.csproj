@@ -6,9 +6,9 @@
         <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
         <Product>DataGateMonitor</Product>
         <AssemblyTitle>DataGateMonitor</AssemblyTitle>
-        <Version>1.0.3.178</Version>
-        <AssemblyVersion>1.0.3.178</AssemblyVersion>
-        <FileVersion>1.0.3.178</FileVersion>
+        <Version>1.0.3.179</Version>
+        <AssemblyVersion>1.0.3.179</AssemblyVersion>
+        <FileVersion>1.0.3.179</FileVersion>
         <TargetFramework>net10.0</TargetFramework>
     </PropertyGroup>
 

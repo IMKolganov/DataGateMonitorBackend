@@ -109,4 +109,43 @@ public class CrashReportParserTests
         Assert.False(result.IsParsed);
         Assert.Null(result.Stacktrace);
     }
+
+    [Fact]
+    public void Parse_EmptyHeaderValue_KeepsOtherFields()
+    {
+        var payload = """
+                      process=com.imkolganov.datagate
+                      app_version=1.0.18 (18)
+                      kind=nonfatal
+                      tag=OpenVpn3Service.disconnect_after_network_change
+                      event_info=
+                      server=Svg TCP
+
+                      stack
+                      """;
+
+        var result = _sut.Parse(payload);
+
+        Assert.True(result.IsParsed);
+        Assert.Equal("1.0.18 (18)", result.AppVersion);
+        Assert.Equal("nonfatal", result.Kind);
+        Assert.Equal("OpenVpn3Service.disconnect_after_network_change", result.Tag);
+    }
+
+    [Fact]
+    public void Parse_EmptyKnownField_ReturnsNull()
+    {
+        var result = _sut.Parse("process=app\ntag=\n\nstack");
+
+        Assert.True(result.IsParsed);
+        Assert.Null(result.Tag);
+    }
+
+    [Fact]
+    public void Parse_ValueLongerThanColumn_IsCutWithoutSplittingSurrogatePair()
+    {
+        var result = _sut.Parse($"kind={new string('a', 31)}\U0001F600\n\nstack");
+
+        Assert.Equal(new string('a', 31), result.Kind);
+    }
 }
